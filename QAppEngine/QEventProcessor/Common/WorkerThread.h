@@ -7,12 +7,30 @@
 #include <QWaitCondition>
 #include <QSharedPointer>
 #include <functional>
+#include <atomic>
 #include <QApplication>
 #include <QtConcurrent>
 #include <QDebug>
 
+// Set at the very start of QCoreApplication::aboutToQuit. QCoreApplication's own
+// closingDown() only turns true once ~QCoreApplication starts, which is long
+// after aboutToQuit has run, so without this flag every appShuttingDown() guard
+// below is still false while the app is tearing down.
+inline std::atomic_bool &appShutdownFlag()
+{
+    static std::atomic_bool flag{false};
+    return flag;
+}
+
+inline void markAppShuttingDown()
+{
+    appShutdownFlag().store(true, std::memory_order_release);
+}
+
 inline bool appShuttingDown() {
-    return !QCoreApplication::instance() || QCoreApplication::closingDown();
+    return appShutdownFlag().load(std::memory_order_acquire)
+           || !QCoreApplication::instance()
+           || QCoreApplication::closingDown();
 }
 class WorkerThread : public QThread {
     Q_OBJECT
@@ -96,6 +114,10 @@ template <typename Func1, typename Func2>
 void runInConcurrent(Func1&& execute, Func2&& ret) {
     using ResultType = decltype(execute());
 
+    if (appShuttingDown()) {
+        return;
+    }
+
     QFuture<ResultType> future = QtConcurrent::run([execute = std::forward<Func1>(execute)]() -> ResultType {
         QMutexLocker locker(&sMutex);
         try {
@@ -155,6 +177,10 @@ void runInThread(QObject* receiver, Work&& work, Done&& done)
 {
     using WorkT  = std::decay_t<Work>;
     using Result = std::invoke_result_t<WorkT>;
+
+    if (appShuttingDown() || !receiver) {
+        return;
+    }
 
     auto* watcher = new QFutureWatcher<Result>(receiver);
 

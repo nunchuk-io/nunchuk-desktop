@@ -19,6 +19,7 @@
  **************************************************************************/
 
 #include "QRest.h"
+#include "QAppEngine/QEventProcessor/Common/WorkerThread.h"
 #include "AppModel.h"
 #include "QOutlog.h"
 #include "ifaces/qUtils.h"
@@ -164,6 +165,11 @@ OurSharedPointer<QNetworkAccessManager> QRest::networkManager()
 
 QJsonObject QRest::postSync(const QString &cmd, QJsonObject data, int& reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     QString command = commandByNetwork(cmd);
     QFunctionTime f(QString("POST %1").arg(command));
     QJsonObject ret;
@@ -223,6 +229,11 @@ QJsonObject QRest::postSync(const QString &cmd, QJsonObject data, int& reply_cod
 
 QJsonObject QRest::postSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QJsonObject data, int &reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     QString command = commandByNetwork(cmd);
     QFunctionTime f(QString("POST %1").arg(command));
     QJsonObject ret;
@@ -296,6 +307,11 @@ QJsonObject QRest::postSync(const QString &cmd, QMap<QString, QString> paramsQue
 
 QJsonObject QRest::postMultiPartSync(const QString &cmd, QMap<QString, QVariant> data, int &reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     QString command = commandByNetwork(cmd);
     QFunctionTime f(QString("POST %1").arg(command));
     QJsonObject ret;
@@ -373,6 +389,11 @@ QJsonObject QRest::postMultiPartSync(const QString &cmd, QMap<QString, QVariant>
 
 QJsonObject QRest::postMultiPartSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QMap<QString, QVariant> data, int &reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     QString command = commandByNetwork(cmd);
     QFunctionTime f(QString("POST %1").arg(command));
     QJsonObject ret;
@@ -463,6 +484,11 @@ QJsonObject QRest::postMultiPartSync(const QString &cmd, QMap<QString, QString> 
 
 QJsonObject QRest::getSync(const QString &cmd, QJsonObject paramsQuery, int &reply_code, QString &reply_msg, GetRequestOptions options)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     if (QThread::currentThread() == this->thread()) {
         return doGetSync(cmd, paramsQuery, reply_code, reply_msg, options);
     }
@@ -478,6 +504,11 @@ QJsonObject QRest::getSync(const QString &cmd, QJsonObject paramsQuery, int &rep
 QJsonObject QRest::getSync(const QString &cmd, QMap<QString, QString> paramsHeader, QJsonObject paramsQuery, int &reply_code, QString &reply_msg,
                            GetRequestOptions options)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     if (QThread::currentThread() == this->thread()) {
         return doGetSync(cmd, paramsHeader, paramsQuery, reply_code, reply_msg, options);
     }
@@ -492,6 +523,11 @@ QJsonObject QRest::getSync(const QString &cmd, QMap<QString, QString> paramsHead
 
 QJsonObject QRest::putSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     if (QThread::currentThread() == this->thread()) {
         return doPutSync(cmd, data, reply_code, reply_msg);
     }
@@ -506,6 +542,11 @@ QJsonObject QRest::putSync(const QString &cmd, QJsonObject data, int &reply_code
 
 QJsonObject QRest::putSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QJsonObject data, int &reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     if (QThread::currentThread() == this->thread()) {
         return doPutSync(cmd, paramsQuery, paramsHeader, data, reply_code, reply_msg);
     }
@@ -520,6 +561,11 @@ QJsonObject QRest::putSync(const QString &cmd, QMap<QString, QString> paramsQuer
 
 QJsonObject QRest::deleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     if (QThread::currentThread() == this->thread()) {
         return doDeleteSync(cmd, data, reply_code, reply_msg);
     }
@@ -534,6 +580,11 @@ QJsonObject QRest::deleteSync(const QString &cmd, QJsonObject data, int &reply_c
 
 QJsonObject QRest::deleteSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QJsonObject data, int &reply_code, QString &reply_msg)
 {
+    if (appShuttingDown()) {
+        reply_code = -1;
+        reply_msg = QStringLiteral("Application is shutting down");
+        return QJsonObject();
+    }
     if (QThread::currentThread() == this->thread()) {
         return doDeleteSync(cmd, paramsQuery, paramsHeader, data, reply_code, reply_msg);
     }

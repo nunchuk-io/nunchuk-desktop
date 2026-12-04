@@ -144,7 +144,10 @@ bool bridge::configureFilesystemPaths(nunchuk::AppSettings &settings,
     settings.set_storage_path(effectiveStoragePath.toStdString());
 
     std::vector<uint8_t> internalEncryptKey;
-    if (core::security::InternalEncryptKeyStore::getOrCreateKey(internalEncryptKey)) {
+    StartupScope *keyScope = new StartupScope("configureFilesystemPaths -> InternalEncryptKeyStore::getOrCreateKey");
+    const bool internalKeyReady = core::security::InternalEncryptKeyStore::getOrCreateKey(internalEncryptKey);
+    delete keyScope;
+    if (internalKeyReady) {
         settings.set_internal_encrypt_key(internalEncryptKey);
         core::security::InternalEncryptKeyStore::wipe(internalEncryptKey);
     } else {
@@ -245,7 +248,10 @@ void bridge::nunchukMakeInstanceForAccount(const QString &account,
                                            QWarningMessage &msg)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
-    AppModel::instance()->requestClearData();
+    {
+        StartupScope s("bridge::makeInstanceForAccount -> requestClearData");
+        AppModel::instance()->requestClearData();
+    }
     bool encrypted = (passphrase == "") ? false : true;
     AppSetting::instance()->setGroupSetting(account);
     AppSetting::instance()->setEnableDBEncryption(encrypted);
@@ -274,7 +280,12 @@ void bridge::nunchukMakeInstanceForAccount(const QString &account,
     signetServer.push_back(AppSetting::instance()->secondaryServer().toStdString());
     setting.set_signet_servers(signetServer);
 
-    if (!bridge::configureFilesystemPaths(setting, msg)) {
+    bool fsPathsOk = false;
+    {
+        StartupScope s("bridge::makeInstanceForAccount -> configureFilesystemPaths");
+        fsPathsOk = bridge::configureFilesystemPaths(setting, msg);
+    }
+    if (!fsPathsOk) {
         nunchukiface::instance()->stopInstance(ONLINE_MODE);
         AppModel::instance()->setInititalized(false);
         return;
@@ -314,15 +325,24 @@ void bridge::nunchukMakeInstanceForAccount(const QString &account,
     }
 
     DBG_INFO << "START";
-    nunchukiface::instance()->makeNunchukInstanceForAccount(setting,
-                                                            passphrase.toStdString(),
-                                                            account.toStdString(),
-                                                            msg);
+    {
+        StartupScope dbScope("nunchukiface::makeNunchukInstanceForAccount (open DB)");
+        nunchukiface::instance()->makeNunchukInstanceForAccount(setting,
+                                                                passphrase.toStdString(),
+                                                                account.toStdString(),
+                                                                msg);
+    }
     DBG_INFO << "END";
     if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
         AppModel::instance()->setInititalized(true);
-        AppModel::instance()->setBlockHeight(nunchukBlockHeight());
-        AppModel::instance()->startGetEstimatedFee();
+        {
+            StartupScope s("bridge::makeInstanceForAccount -> nunchukBlockHeight");
+            AppModel::instance()->setBlockHeight(nunchukBlockHeight());
+        }
+        {
+            StartupScope s("bridge::makeInstanceForAccount -> startGetEstimatedFee");
+            AppModel::instance()->startGetEstimatedFee();
+        }
     }
     else{
         AppModel::instance()->setInititalized(false);

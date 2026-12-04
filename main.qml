@@ -101,6 +101,24 @@ Item {
     QPopupGuestMigration {
         z: 100
     }
+
+    Rectangle {
+        id: _startupOverlay
+        anchors.fill: parent
+        color: "#FFFFFF"
+        visible: AppModel.startupBusy
+        z: 2000
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+        }
+        QBusyIndicator {
+            width: 64
+            height: 64
+            anchors.centerIn: parent
+            visible: _startupOverlay.visible
+        }
+    }
     Connections {
         target: AppModel
         function onSyncingWalletFromServer(fingerPrint) {

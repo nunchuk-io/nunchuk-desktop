@@ -350,6 +350,35 @@ private:
     QElapsedTimer mTime;
 };
 
+inline const char *startupThreadName()
+{
+    return (!qApp || QThread::currentThread() == qApp->thread()) ? "GUI" : "worker";
+}
+
+inline void startupMark(const QString &label)
+{
+    static QElapsedTimer timer = []() { QElapsedTimer t; t.start(); return t; }();
+    static qint64 last = 0;
+    const qint64 now = timer.elapsed();
+    QOutlog().begin(LOG_LEVEL::LOG_INFO) << "[STARTUP]" << label << "t=" << now << "ms +" << (now - last) << "ms"
+                                         << "thread:" << startupThreadName();
+    last = now;
+}
+
+class StartupScope
+{
+public:
+    explicit StartupScope(const QString &label) : mLabel(label) { mTime.start(); }
+    ~StartupScope()
+    {
+        QOutlog().begin(LOG_LEVEL::LOG_INFO) << "[STARTUP-SCOPE]" << mLabel << "took" << mTime.elapsed() << "ms"
+                                             << "thread:" << startupThreadName();
+    }
+private:
+    QString mLabel;
+    QElapsedTimer mTime;
+};
+
 template<typename T>
 class DeleterWithDeleteLater
 {

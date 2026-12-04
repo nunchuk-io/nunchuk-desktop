@@ -116,6 +116,18 @@ public:
     bool deleteDataFromKeyChain(const QString &key);
     bool readAllDataFromKeyChain();
 
+    struct StayLoggedInData {
+        enum class State { Valid, Absent, Unavailable };
+        State state = State::Unavailable;
+        QByteArray token;
+        QByteArray uid;
+        QByteArray chatId;
+    };
+    // Pure keychain I/O, touches no QObject: safe to run on the keychain thread.
+    static StayLoggedInData readStayLoggedInDataBlocking();
+    // GUI thread only: this is what writes the QML-bound Draco properties.
+    bool applyStayLoggedInData(const StayLoggedInData &data);
+
     QStringList slugs() const final;
     QJsonArray subscriptions() const;
     bool subscriptionsReady() const;

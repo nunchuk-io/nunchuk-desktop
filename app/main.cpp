@@ -48,6 +48,7 @@
 #include "QRScanner/QBarcodeFilter.h"
 #include "QPDFPrinter.h"
 #include "app/AppRegister.h"
+#include "QAppEngine/QEventProcessor/Common/WorkerThread.h"
 
 #include <clocale>
 #include <cmath>
@@ -225,6 +226,7 @@ int main(int argc, char* argv[])
 {
     Q_UNUSED(argc);
     Q_UNUSED(argv);
+    startupMark("main begin");
 #if defined(Q_OS_WIN) && defined(_MSC_VER)
     // QString::toStdString() returns UTF-8 in Qt 6. Configure the MSVC CRT
     // conversion used by std::filesystem before any worker threads or path
@@ -257,6 +259,7 @@ int main(int argc, char* argv[])
     QCoreApplication::setApplicationVersion("2.9.6");
 
     double scale_factor = calculateScaleFactor();
+    startupMark("calculateScaleFactor done");
     // static char  qt_arg[] = "";
     // static char* qt_argv = qt_arg;
     // static int   argc_own = 1;
@@ -266,8 +269,20 @@ int main(int argc, char* argv[])
     OurApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
     OurApplication appNunchuk(argc, argv);
 
+    startupMark("QApplication created");
     appNunchuk.setWindowIcon(QIcon(":/Images/Images/logo-app.svg"));
     appNunchuk.setApplicationDisplayName(QString("%1 %2").arg("Nunchuk").arg(appNunchuk.applicationVersion()));
+
+    // Connected before any singleton exists, so this is the FIRST aboutToQuit
+    // receiver: it stops new background work from being scheduled and drops the
+    // pool tasks that have not started yet. Without it the global QThreadPool
+    // destructor waits, unbounded, for every task still queued or running.
+    QObject::connect(&appNunchuk, &QCoreApplication::aboutToQuit, &appNunchuk, []() {
+        markAppShuttingDown();
+        QThreadPool::globalInstance()->clear();
+        DBG_INFO << "[SHUTDOWN] shutdown flag set, pool queue cleared"
+                 << "activeThreadCount:" << QThreadPool::globalInstance()->activeThreadCount();
+    });
 
     // One startup record is enough to distinguish a stale/running app bundle
     // from the executable that was just built. Never include user/session data.
@@ -305,6 +320,19 @@ int main(int argc, char* argv[])
     QUserWallets::instance();
     QGroupWallets::instance();
     QSharedWallets::instance();
+    startupMark("singletons created");
+
+    // Connected after the singletons, so it runs after their own aboutToQuit
+    // handlers have stopped timers and nunchuk. Bounded on purpose: a task that
+    // is still inside a live network request cannot be interrupted here, and it
+    // is reported rather than waited on forever.
+    QObject::connect(&appNunchuk, &QCoreApplication::aboutToQuit, &appNunchuk, []() {
+        QThreadPool *pool = QThreadPool::globalInstance();
+        pool->clear();
+        const bool drained = pool->waitForDone(3000);
+        DBG_INFO << "[SHUTDOWN] thread pool drained:" << drained
+                 << "activeThreadCount:" << pool->activeThreadCount();
+    });
 
 #ifdef ENABLE_THREAD_MONITOR
    QPingThread objTracking;
@@ -343,9 +371,12 @@ int main(int argc, char* argv[])
     QQuickStyle::setStyle("Basic");
 
     QEventProcessor::instance()->addImageProvider("nunchuk", CLIENT_INSTANCE->imageprovider());
+    startupMark("before QEventProcessor init");
     QEventProcessor::instance()->initialized();
+    startupMark("QEventProcessor initialized");
     QEventProcessor::instance()->initFonts(latoFonts);
     QEventProcessor::instance()->initFonts(montserratFonts);
+    startupMark("fonts loaded");
 
     // Handle window size
     DBG_INFO << "[SCALE] applied scale factor:" << scale_factor;
@@ -382,8 +413,9 @@ int main(int argc, char* argv[])
     QEventProcessor::instance()->setContextProperty("GuestMigration", QVariant::fromValue(QGuestMigration::instance()));
     app::registerContextProperty();
     app::registerViewModels();
+    startupMark("context properties registered");
     QEventProcessor::instance()->completed();
-    QEventProcessor::instance()->sendEvent(E::EVT_STARTING_APPLICATION_ONLINEMODE);
+    startupMark("QML main loaded (completed)");
     //    QEventProcessor::instance()->sendEvent(E::EVT_STARTING_APPLICATION_LOCALMODE);
     QObject::connect(Draco::instance(), &Draco::startCheckForUpdate, Draco::instance(),
         [](int result, const QString& title, const QString& message,
@@ -426,7 +458,24 @@ int main(int argc, char* argv[])
             }
         });
     });
+    {
+        auto *firstFrameConn = new QMetaObject::Connection();
+        *firstFrameConn = QObject::connect(QEventProcessor::instance()->getQuickWindow(), &QQuickWindow::frameSwapped,
+                                           [firstFrameConn]() {
+                                               startupMark("first frame swapped");
+                                               QObject::disconnect(*firstFrameConn);
+                                               delete firstFrameConn;
+                                           });
+    }
+    // Raised before the window is mapped so the very first frame already shows
+    // the overlay instead of an empty window; STATE_ID_ROOT clears it on every
+    // path that puts a real base screen up.
+    AppModel::instance()->setStartupBusy(true);
+    startupMark("before show");
     QEventProcessor::instance()->show();
+    startupMark("after show");
+    QEventProcessor::instance()->sendEvent(E::EVT_STARTING_APPLICATION_ONLINEMODE);
+    startupMark("EVT_STARTING_APPLICATION_ONLINEMODE sent");
 
 
     const int execResult = appNunchuk.exec();

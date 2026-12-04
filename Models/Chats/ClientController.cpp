@@ -40,6 +40,7 @@
 #include "OnBoardingModel.h"
 #include "ifaces/Servers/Byzantine.h"
 #include "QAppEngine/QEventProcessor/Common/WorkerThread.h"
+#include "core/security/KeychainService.h"
 #include <QPointer>
 #include <QTimer>
 #include <QDir>
@@ -1029,28 +1030,84 @@ void ClientController::setIsNewDevice(bool enableEncryption)
     emit enableEncryptionChanged();
 }
 
-bool ClientController::checkStayLoggedIn()
+namespace {
+const char KEYCHAIN_SERVICE_CLIENT[] = "NunchukClient";
+
+core::security::KeychainEntry readClientEntry(const QString &key)
 {
-    QByteArray stayLoggedInBytes = readDataFromKeyChain("stayLoggedIn");
-    if(stayLoggedInBytes.isNull() || stayLoggedInBytes.isEmpty()){
-        deleteStayLoggedInData();
-        return false;
+    return core::security::KeychainService::instance()->read(
+        QLatin1String(KEYCHAIN_SERVICE_CLIENT), key);
+}
+
+void removeStayLoggedInEntries()
+{
+    core::security::KeychainService *service = core::security::KeychainService::instance();
+    service->remove(QLatin1String(KEYCHAIN_SERVICE_CLIENT), QStringLiteral("uid"));
+    service->remove(QLatin1String(KEYCHAIN_SERVICE_CLIENT), QStringLiteral("chatId"));
+    service->remove(QLatin1String(KEYCHAIN_SERVICE_CLIENT), QStringLiteral("stayLoggedIn"));
+}
+}  // namespace
+
+ClientController::StayLoggedInData ClientController::readStayLoggedInDataBlocking()
+{
+    StartupScope startupScope("readStayLoggedInData (3x keychain)");
+    StayLoggedInData result;
+
+    const core::security::KeychainEntry token = readClientEntry(QStringLiteral("stayLoggedIn"));
+    if (token.absent()) {
+        removeStayLoggedInEntries();
+        result.state = StayLoggedInData::State::Absent;
+        return result;
     }
-    QByteArray uIdBytes = readDataFromKeyChain("uid");
-    if(uIdBytes.isNull() || uIdBytes.isEmpty()){
-        deleteStayLoggedInData();
-        return false;
+    if (!token.ok()) {
+        return result;
     }
-    QByteArray chatIdBytes = readDataFromKeyChain("chatId");
-    if(chatIdBytes.isNull() || chatIdBytes.isEmpty()){
-        deleteStayLoggedInData();
+
+    const core::security::KeychainEntry uid = readClientEntry(QStringLiteral("uid"));
+    if (uid.absent()) {
+        removeStayLoggedInEntries();
+        result.state = StayLoggedInData::State::Absent;
+        return result;
+    }
+    if (!uid.ok()) {
+        return result;
+    }
+
+    const core::security::KeychainEntry chatId = readClientEntry(QStringLiteral("chatId"));
+    if (chatId.absent()) {
+        removeStayLoggedInEntries();
+        result.state = StayLoggedInData::State::Absent;
+        return result;
+    }
+    if (!chatId.ok()) {
+        return result;
+    }
+
+    result.token = token.data;
+    result.uid = uid.data;
+    result.chatId = chatId.data;
+    result.state = StayLoggedInData::State::Valid;
+    return result;
+}
+
+bool ClientController::applyStayLoggedInData(const StayLoggedInData &data)
+{
+    if (data.state != StayLoggedInData::State::Valid) {
+        if (data.state == StayLoggedInData::State::Absent) {
+            Draco::instance()->setStayLoggedIn(false);
+        }
         return false;
     }
     Draco::instance()->setStayLoggedIn(true);
-    Draco::instance()->setUid(QString(uIdBytes));
-    Draco::instance()->setChatId(QString(chatIdBytes));
-    Draco::instance()->setDracoToken(QString(stayLoggedInBytes));
+    Draco::instance()->setUid(QString(data.uid));
+    Draco::instance()->setChatId(QString(data.chatId));
+    Draco::instance()->setDracoToken(QString(data.token));
     return true;
+}
+
+bool ClientController::checkStayLoggedIn()
+{
+    return applyStayLoggedInData(readStayLoggedInDataBlocking());
 }
 
 bool ClientController::readySupport() const
@@ -1206,53 +1263,22 @@ void ClientController::deleteStayLoggedInData()
 
 QByteArray ClientController::readDataFromKeyChain(const QString& key)
 {
-    QKeychain::ReadPasswordJob job("NunchukClient");
-    job.setAutoDelete(false);
-    job.setKey(key);
-    QEventLoop loop;
-    QKeychain::ReadPasswordJob::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
-    job.start();
-    loop.exec();
-    if (job.error() == QKeychain::Error::NoError){
-        return job.binaryData();
-    }
-    else{
-        DBG_INFO << "Could not read data from the keychain: " << qPrintable(job.errorString());
-    }
-    return QByteArray();
+    StartupScope startupScope(QString("readDataFromKeyChain %1").arg(key));
+    return readClientEntry(key).data;
 }
 
 bool ClientController::saveDataToKeyChain(const QString& key, const QByteArray& data)
 {
-    QKeychain::WritePasswordJob job("NunchukClient");
-    job.setAutoDelete(false);
-    job.setKey(key);
-    job.setBinaryData(data);
-    QEventLoop loop;
-    QKeychain::WritePasswordJob::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
-    job.start();
-    loop.exec();
-    if (job.error()){
-        DBG_INFO << "Could not save data to the keychain: " << qPrintable(job.errorString());
-        return false;
-    }
-    return true;
+    return core::security::KeychainService::instance()
+        ->write(QLatin1String(KEYCHAIN_SERVICE_CLIENT), key, data)
+        .ok();
 }
 
 bool ClientController::deleteDataFromKeyChain(const QString &key)
 {
-    QKeychain::DeletePasswordJob job("NunchukClient");
-    job.setAutoDelete(true);
-    job.setKey(key);
-    QEventLoop loop;
-    QKeychain::DeletePasswordJob::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
-    job.start();
-    loop.exec();
-    if (job.error()){
-        DBG_INFO << "Could not delete data from the keychain: " << qPrintable(job.errorString());
-        return false;
-    }
-    return true;
+    return core::security::KeychainService::instance()
+        ->remove(QLatin1String(KEYCHAIN_SERVICE_CLIENT), key)
+        .ok();
 }
 
 bool ClientController::readAllDataFromKeyChain()

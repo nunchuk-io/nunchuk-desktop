@@ -106,7 +106,8 @@ AppModel::AppModel(): m_inititalized{false},
     m_exchangeRates(0), m_btcRates(0),m_lasttimeCheckEstimatedFee(QDateTime::currentDateTime()),
     m_primaryKey(NULL),
     m_newKeySignMessage(""),
-    m_timeLogging(QDateTime::currentDateTime())
+    m_timeLogging(QDateTime::currentDateTime()),
+    m_startupBusy(false)
 {
     QQmlEngine::setObjectOwnership(this, QQmlEngine::CppOwnership);
     connect(&m_timerRefreshHealthCheck, &QTimer::timeout, this, &AppModel::timerHealthCheckTimeHandle, Qt::QueuedConnection);
@@ -152,6 +153,19 @@ AppModel::AppModel(): m_inititalized{false},
 AppModel::~AppModel(){
     shutdownCleanup();
     disconnect();
+}
+
+bool AppModel::startupBusy() const
+{
+    return m_startupBusy;
+}
+
+void AppModel::setStartupBusy(bool busy)
+{
+    if (m_startupBusy != busy) {
+        m_startupBusy = busy;
+        emit startupBusyChanged();
+    }
 }
 
 void AppModel::shutdownCleanup()
@@ -344,26 +358,40 @@ void AppModel::stopCheckAuthorize()
 
 bool AppModel::makeInstanceForAccount(const QVariant msg, const QString &dbPassphrase)
 {
+    StartupScope startupScope("makeInstanceForAccount");
     QFunctionTime f(__PRETTY_FUNCTION__);
     bool ret = true;
     QWarningMessage nunchukMsg;
     bridge::nunchukSetCurrentMode(ONLINE_MODE);
     QString account = Draco::instance()->Uid();
-    QGuestMigration::instance()->prepareAccountInstance(account);
-    bridge::nunchukMakeInstanceForAccount(account,
-                                          dbPassphrase,
-                                          nunchukMsg);
+    {
+        StartupScope s("makeInstanceForAccount -> prepareAccountInstance");
+        QGuestMigration::instance()->prepareAccountInstance(account);
+    }
+    {
+        StartupScope s("makeInstanceForAccount -> bridge::nunchukMakeInstanceForAccount TOTAL");
+        bridge::nunchukMakeInstanceForAccount(account,
+                                              dbPassphrase,
+                                              nunchukMsg);
+    }
     if((int)EWARNING::WarningType::NONE_MSG == nunchukMsg.type()){
         ret = true;
         AppModel::instance()->requestInitialData();
-        AppModel::instance()->timerFeeRatesHandle();
-        QGuestMigration::instance()->onAccountInstanceReady();
+        {
+            StartupScope s("makeInstanceForAccount -> timerFeeRatesHandle");
+            AppModel::instance()->timerFeeRatesHandle();
+        }
+        {
+            StartupScope s("makeInstanceForAccount -> onAccountInstanceReady");
+            QGuestMigration::instance()->onAccountInstanceReady();
+        }
         timeoutHandler(500,[account](){
             CLIENT_INSTANCE->requestLogin();
             CLIENT_INSTANCE->saveStayLoggedInData();
             QString device_id = QString("%1%2").arg(Draco::instance()->deviceId()).arg(Draco::instance()->chatId());
             QWarningMessage matrixMsg;
             matrixbrigde::makeMatrixInstance(account, device_id, matrixMsg);
+            AppModel::instance()->setStartupBusy(false);
             if((int)EWARNING::WarningType::NONE_MSG != matrixMsg.type()){
                 AppModel::instance()->showToast(matrixMsg.code(), matrixMsg.what(), (EWARNING::WarningType)matrixMsg.type());
             }
@@ -793,22 +821,43 @@ AppModel *AppModel::instance() {
 
 void AppModel::requestInitialData()
 {
+    StartupScope startupScope("requestInitialData");
     //For Group wallet
     DBG_INFO << "Requesting initial data";
-    Draco::instance()->getMe();
-    bridge::EnableGroupWallet();
-    QSharedWallets::instance()->GetGroupDeviceUID();
+    {
+        StartupScope getMeScope("requestInitialData -> Draco::getMe");
+        Draco::instance()->getMe();
+    }
+    {
+        StartupScope s("requestInitialData -> EnableGroupWallet");
+        bridge::EnableGroupWallet();
+    }
+    {
+        StartupScope s("requestInitialData -> GetGroupDeviceUID");
+        QSharedWallets::instance()->GetGroupDeviceUID();
+    }
     // Order
-    bridge::StartConsumeGroupEvent();
+    {
+        StartupScope s("requestInitialData -> StartConsumeGroupEvent");
+        bridge::StartConsumeGroupEvent();
+    }
 
     if(ONLINE_MODE == bridge::nunchukCurrentMode()){
+        StartupScope s("requestInitialData -> requestCreateUserWallets");
         requestCreateUserWallets();
     }
     else{
+        StartupScope s("requestInitialData -> startReloadUserDb");
         startReloadUserDb();
     }
-    requestSyncGroups();
-    QWalletServicesTag::instance()->configWalletSetup();
+    {
+        StartupScope s("requestInitialData -> requestSyncGroups");
+        requestSyncGroups();
+    }
+    {
+        StartupScope s("requestInitialData -> configWalletSetup");
+        QWalletServicesTag::instance()->configWalletSetup();
+    }
 }
 
 void AppModel::requestSyncWalletDb(const QString &wallet_id)

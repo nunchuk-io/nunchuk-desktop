@@ -25,8 +25,14 @@ Shared::Shared() : m_rest(new QRest()) {}
 Shared::~Shared() {}
 
 Shared *Shared::instance() {
-    static Shared mInstance;
-    return &mInstance;
+    // Intentionally leaked, exactly like Draco::instance(). Destroying it at
+    // static-destruction time would quit() and wait() its QRest worker thread
+    // while another thread can still be parked in a BlockingQueuedConnection on
+    // that same thread: the event loop stops before delivering the call, the
+    // waiting thread never wakes, and QThreadPool's destructor then blocks
+    // forever, so the process never exits.
+    static Shared *mInstance = new Shared();
+    return mInstance;
 }
 
 bool Shared::SendSharedWalletInvitation(const QJsonObject &request_body, QJsonObject &output, QString &errormsg) {

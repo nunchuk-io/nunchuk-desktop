@@ -70,6 +70,7 @@ class AppModel final : public Controller,
     Q_PROPERTY(DeviceListModel*         softwareSignerDeviceList        READ softwareSignerDeviceList                                       NOTIFY softwareSignerDeviceListChanged)
     Q_PROPERTY(QStringList              suggestMnemonics                READ getSuggestMnemonics                                            NOTIFY suggestMnemonicsChanged)
     Q_PROPERTY(bool                     limitSoftwareSigner             READ limitSoftwareSigner                                            CONSTANT)
+    Q_PROPERTY(bool                     startupBusy                     READ startupBusy                                                    NOTIFY startupBusyChanged)
     Q_PROPERTY(int                      nunchukMode                     READ nunchukMode                                                    NOTIFY nunchukModeChanged)
     Q_PROPERTY(int                      tabIndex                        READ tabIndex                   WRITE setTabIndex                   NOTIFY tabIndexChanged)
     Q_PROPERTY(QWarningMessage*         warningMessage                  READ warningMessage                                                 NOTIFY warningMessageChanged)
@@ -206,6 +207,8 @@ public:
 
     bool limitSoftwareSigner() const;
 
+    bool startupBusy() const;
+    void setStartupBusy(bool busy);
     bool inititalized() const;
     void setInititalized(bool inititalized);
 
@@ -303,8 +306,10 @@ private:
     std::vector<nunchuk::PrimaryKey> m_primaryKeys;
     int                 m_addSignerWizard {0};
     QDateTime           m_timeLogging;
+    bool                m_startupBusy;
 
 signals:
+    void startupBusyChanged();
     void signalShowToast();
     void walletListChanged();
     void groupWalletListChanged();

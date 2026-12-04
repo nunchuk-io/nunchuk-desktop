@@ -104,7 +104,9 @@ void QEventProcessor::initFonts(QStringList &fonts)
 
 void QEventProcessor::completed()
 {
+    startupMark("completed: loadQml begin");
     loadQml(m_viewer, QUrl(QStringLiteral(MAIN_VIEWPORT_QML)), m_viewer->rootContext());
+    startupMark("completed: loadQml end");
     m_scrMng = new QScreenDelegate(m_viewer->rootObject(), m_viewer->rootContext());
     m_popMng = new QPopupDelegate(m_viewer->rootObject(), m_viewer->rootContext());
 

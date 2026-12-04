@@ -34,6 +34,7 @@
 #include "ServiceSetting.h"
 #include "Signers/QSignerManagement.h"
 #include "bridgeifaces.h"
+#include "core/security/KeychainService.h"
 
 void ROOT_Entry(QVariant msg) {}
 
@@ -80,6 +81,7 @@ void EVT_STARTING_APPLICATION_LOCALMODE_HANDLER(QVariant msg) {
 
 void EVT_GOTO_HOME_WALLET_TAB_HANDLER(QVariant msg) {
     Q_UNUSED(msg);
+    AppModel::instance()->setStartupBusy(false);
 }
 
 void EVT_ROOT_PROMT_PIN_HANDLER(QVariant msg) {
@@ -95,30 +97,40 @@ void EVT_STARTING_APPLICATION_ONLINEMODE_HANDLER(QVariant msg) {
         QEventProcessor::instance()->sendEvent(E::EVT_GOTO_HOME_WALLET_TAB);
         timeoutHandler(1000, []() { emit CLIENT_INSTANCE->contactsChanged(); });
     } else {
-        if (CLIENT_INSTANCE->checkStayLoggedIn()) {
-            // Boot-time: Draco::getMe() is a synchronous REST round-trip. Run it
-            // off the GUI thread so the first frame can render immediately; the
-            // follow-up event is sent from the done-callback (GUI thread).
-            runInThread(
-                AppModel::instance(),
-                []() -> bool {
-                    Draco::instance()->getMe();
-                    return Draco::instance()->Uid() == CLIENT_INSTANCE->getMe().email;
-                },
-                [](bool sameAccount) {
-                    if (sameAccount) {
-                        bridge::nunchukSetCurrentMode(ONLINE_MODE);
-                        QEventProcessor::instance()->notifySendEvent(E::EVT_NUNCHUK_LOGIN_SUCCEEDED);
-                    } else {
-                        QEventProcessor::instance()->sendEvent(E::EVT_LOGIN_MATRIX_REQUEST);
+        // The window is already on screen at this point, so the three keychain
+        // reads must not run here: they are the slowest step of startup and the
+        // GUI thread would freeze on them. The startup overlay covers the gap
+        // and every exit path below clears it.
+        core::security::keychainRunAsync(
+            AppModel::instance(),
+            []() { return ClientController::readStayLoggedInDataBlocking(); },
+            [msg](ClientController::StayLoggedInData data) {
+                if (CLIENT_INSTANCE->isNunchukLoggedIn()) {
+                    AppModel::instance()->setStartupBusy(false);
+                    return;
+                }
+                if (CLIENT_INSTANCE->applyStayLoggedInData(data)) {
+                    runInThread(
+                        AppModel::instance(),
+                        []() -> bool {
+                            Draco::instance()->getMe();
+                            return Draco::instance()->Uid() == CLIENT_INSTANCE->getMe().email;
+                        },
+                        [](bool sameAccount) {
+                            if (sameAccount) {
+                                bridge::nunchukSetCurrentMode(ONLINE_MODE);
+                                QEventProcessor::instance()->notifySendEvent(E::EVT_NUNCHUK_LOGIN_SUCCEEDED);
+                            } else {
+                                QEventProcessor::instance()->sendEvent(E::EVT_LOGIN_MATRIX_REQUEST);
+                            }
+                        });
+                } else {
+                    QEventProcessor::instance()->sendEvent(E::EVT_LOGIN_MATRIX_REQUEST);
+                    if ("CreateAccount" == msg.toString()) {
+                        Draco::instance()->requestCreateAccount();
                     }
-                });
-        } else {
-            QEventProcessor::instance()->sendEvent(E::EVT_LOGIN_MATRIX_REQUEST);
-            if ("CreateAccount" == msg.toString()) {
-                Draco::instance()->requestCreateAccount();
-            }
-        }
+                }
+            });
     }
     timeoutHandler(1000, []() { AppModel::instance()->timerFeeRatesHandle(); });
 }
@@ -155,7 +167,10 @@ void EVT_GOTO_HOME_CHAT_TAB_HANDLER(QVariant msg) {}
 
 void EVT_LOGIN_DB_REQUEST_HANDLER(QVariant msg) {}
 
-void EVT_LOGIN_MATRIX_REQUEST_HANDLER(QVariant msg) {}
+void EVT_LOGIN_MATRIX_REQUEST_HANDLER(QVariant msg) {
+    Q_UNUSED(msg);
+    AppModel::instance()->setStartupBusy(false);
+}
 
 void EVT_GOTO_APP_SETTINGS_TAB_HANDLER(QVariant msg) {
     QtConcurrent::run([]() { CLIENT_INSTANCE->refreshDevices(); });
@@ -192,8 +207,11 @@ void EVT_NUNCHUK_LOGIN_SUCCEEDED_HANDLER(QVariant msg) {
         qApp->setOverrideCursor(Qt::WaitCursor);
         QMap<QString, QVariant> makeInstanceData;
         makeInstanceData["state_id"] = E::STATE_ID_SCR_HOME_ONLINE;
-        AppModel::instance()->makeInstanceForAccount(makeInstanceData, "");
+        const bool instanceReady = AppModel::instance()->makeInstanceForAccount(makeInstanceData, "");
         qApp->restoreOverrideCursor();
+        if (!instanceReady) {
+            AppModel::instance()->setStartupBusy(false);
+        }
     });
 }
 
