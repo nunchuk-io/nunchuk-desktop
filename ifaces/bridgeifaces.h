@@ -165,6 +165,7 @@ public:
         SERVER,
         PORTAL_NFC,
         PLATFORM,
+        SATOCHIP_NFC,
     };
 
     enum class RoomType {

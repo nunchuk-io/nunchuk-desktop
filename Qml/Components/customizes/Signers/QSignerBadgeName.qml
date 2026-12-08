@@ -40,6 +40,7 @@ QBadge {
         case NUNCHUCKTYPE.FOREIGN_SOFTWARE: value = "Foreign software"; break
         case NUNCHUCKTYPE.NFC: value = "NFC"; break
         case NUNCHUCKTYPE.COLDCARD_NFC: value = "COLDCARD-NFC"; break
+        case NUNCHUCKTYPE.SATOCHIP_NFC: value = "SATOCHIP-NFC"; break
         case NUNCHUCKTYPE.SERVER: value = ""; break
         case NUNCHUCKTYPE.PLATFORM: value = "Platform key"; break
         default: value = ""
@@ -52,6 +53,7 @@ QBadge {
             case "FOREIGN_SOFTWARE": value = "Foreign software"; break
             case "NFC": value = "NFC"; break
             case "COLDCARD_NFC": value = "COLDCARD-NFC"; break
+            case "SATOCHIP_NFC": value = "SATOCHIP-NFC"; break
             case "SERVER": value = ""; break
             case "PLATFORM": value = "Platform key"; break
             default: value = ""
@@ -81,6 +83,7 @@ QBadge {
                     case "PASSPORT":
                     case "SEEDSIGNER":
                     case "KRUX":
+                    case "SATOCHIP":
                     default:value = "Unknown"; break
                     }
                 }

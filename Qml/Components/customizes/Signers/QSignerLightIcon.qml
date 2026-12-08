@@ -42,6 +42,7 @@ QIcon {
         case NUNCHUCKTYPE.FOREIGN_SOFTWARE: img = "qrc:/Images/Images/Device_Icons/software-key-light.svg"; break
         case NUNCHUCKTYPE.NFC: img = "qrc:/Images/Images/Device_Icons/nfc-key-light.svg"; break
         case NUNCHUCKTYPE.COLDCARD_NFC: img = "qrc:/Images/Images/Device_Icons/coldcard-hardware-light.svg"; break
+        case NUNCHUCKTYPE.SATOCHIP_NFC: img = "qrc:/Images/Images/Device_Icons/Satochip.svg"; break
         case NUNCHUCKTYPE.SERVER: img = ""; break
         case NUNCHUCKTYPE.PLATFORM: img = ""; break
         default: img = ""
@@ -53,6 +54,7 @@ QIcon {
             case "FOREIGN_SOFTWARE": img = "qrc:/Images/Images/Device_Icons/software-key-light.svg"; break
             case "NFC": img = "qrc:/Images/Images/Device_Icons/nfc-key-light.svg"; break
             case "COLDCARD_NFC": img = "qrc:/Images/Images/Device_Icons/coldcard-hardware-light.svg"; break
+            case "SATOCHIP_NFC": img = "qrc:/Images/Images/Device_Icons/Satochip.svg"; break
             case "SERVER": img = ""; break
             case "PLATFORM": img = ""; break
             default: img = ""
@@ -67,6 +69,7 @@ QIcon {
                 case "nfc"      : img = "qrc:/Images/Images/Device_Icons/nfc-key-light.svg"; break
                 case "jade"     : img = "qrc:/Images/Images/Device_Icons/jade-hardware-light.svg"; break
                 case "krux"     : img = "qrc:/Images/Images/Device_Icons/ic-krux-hardware-light.svg"; break
+                case "satochip" : img = "qrc:/Images/Images/Device_Icons/Satochip.svg"; break
                 default: img = ""
                 }
                 if (img === "") {
@@ -81,6 +84,7 @@ QIcon {
                     case "PASSPORT":    img = "qrc:/Images/Images/Device_Icons/passport-hardware-light.svg"; break
                     case "SEEDSIGNER":  img = "qrc:/Images/Images/Device_Icons/seedsigner-hardware-light.svg"; break
                     case "KRUX":        img = "qrc:/Images/Images/Device_Icons/ic-krux-hardware-light.svg"; break
+                    case "SATOCHIP":    img = "qrc:/Images/Images/Device_Icons/Satochip.svg"; break
                     default:img = "qrc:/Images/Images/Device_Icons/unknown-key-light.svg"; break
                     }
                 }

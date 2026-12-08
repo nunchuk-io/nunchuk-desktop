@@ -136,6 +136,7 @@ QtObject {
         case NUNCHUCKTYPE.FOREIGN_SOFTWARE:  return "FOREIGN";
         case NUNCHUCKTYPE.NFC:               return "NFC";
         case NUNCHUCKTYPE.COLDCARD_NFC:      return "COLDCARD-NFC";
+        case NUNCHUCKTYPE.SATOCHIP_NFC:      return "SATOCHIP-NFC";
         case NUNCHUCKTYPE.SERVER:            return "PLATFORM";
         case NUNCHUCKTYPE.PLATFORM:          return "PLATFORM";
         case NUNCHUCKTYPE.UNKNOWN:           return "UNKNOWN";

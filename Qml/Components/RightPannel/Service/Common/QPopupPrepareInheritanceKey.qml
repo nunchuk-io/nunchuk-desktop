@@ -248,7 +248,7 @@ QPopupOverlayScreen {
     readonly property var usbClaimTags: ["JADE", "COLDCARD", "LEDGER", "TREZOR", "BITBOX"]
     readonly property var usbOnlyClaimTags: ["LEDGER", "TREZOR", "BITBOX"]
     readonly property var deviceNames: ({ "JADE": "Jade", "COLDCARD": "COLDCARD", "LEDGER": "Ledger", "TREZOR": "Trezor",
-                                          "BITBOX": "BitBox", "KEYSTONE": "Keystone", "PASSPORT": "Passport", "SEEDSIGNER": "SeedSigner" })
+                                          "BITBOX": "BitBox", "KEYSTONE": "Keystone", "PASSPORT": "Passport", "SEEDSIGNER": "SeedSigner", "SATOCHIP": "Satochip" })
     function openAccountRequired() {
         var pending = ServiceSetting.servicesTag.claimPendingAccount()
         var tag = pending.tag !== undefined ? pending.tag : ""

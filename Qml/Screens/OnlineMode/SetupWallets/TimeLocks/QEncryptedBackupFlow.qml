@@ -76,6 +76,7 @@ QPopupOverlayScreen {
         case "BITBOX": return "BitBox"
         case "KEEPKEY": return "KeepKey"
         case "KRUX": return "Krux"
+        case "SATOCHIP": return "Satochip"
         default: return tag
         }
     }
