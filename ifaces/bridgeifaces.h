@@ -1104,7 +1104,7 @@ std::pair<int64_t, nunchuk::Timelock::Based> nunchukGetTimelockedUntil(const QSt
 
 std::vector<nunchuk::SingleSigner> nunchukGetTransactionSigners(const QString& wallet_id, const QString& tx_id);
 
-std::vector<nunchuk::SingleSigner> CreateSupportedSigners(const nunchuk::AddressType& address_type, const nunchuk::WalletType &walletType);
+std::vector<nunchuk::SingleSigner> CreateSupportedSigners(const nunchuk::AddressType& address_type, const nunchuk::WalletType &walletType, bool allowHwi = true);
 
 QJsonArray makeExistingSigners(const nunchuk::AddressType& addressType, const nunchuk::WalletType &walletType);
 

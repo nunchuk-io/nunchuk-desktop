@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "AppModel.h"
 #include "AppSetting.h"
 #include "bridgeifaces.h"
@@ -503,7 +504,7 @@ bool AppModel::makeNunchukInstance(const QVariant makeInstanceData, const QStrin
 
 void AppModel::loginNunchuk(QVariant msg)
 {
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QMap<QString,QVariant> maps = msg.toMap();
     QString emailInput      = maps.value("email").toString();
     QString passwordInput   = maps.value("password").toString();
@@ -526,7 +527,7 @@ void AppModel::create_account(QVariant msg)
 
 void AppModel::checkAccountAvailability(QVariant msg)
 {
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QMap<QString,QVariant> maps = msg.toMap();
     QString emailInput = maps.value("email").toString();
     Draco::instance()->checkAccountAvailability(emailInput);
@@ -535,7 +536,7 @@ void AppModel::checkAccountAvailability(QVariant msg)
 
 void AppModel::resendTempoPassword(QVariant msg)
 {
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QMap<QString,QVariant> maps = msg.toMap();
     QString emailInput = maps.value("email").toString();
     Draco::instance()->resendPassword(emailInput);
@@ -1428,7 +1429,7 @@ QString AppModel::getFilePath(const QString in)
 bool AppModel::enableDatabaseEncryption(const QString in)
 {
     bool ret = true;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QWarningMessage warningmsg;
     bridge::nunchukSetPassphrase(in, warningmsg);
     if((int)EWARNING::WarningType::NONE_MSG != warningmsg.type()){

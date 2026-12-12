@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "STATE_ID_SCR_LOGIN_ONLINE.h"
 #include "Models/AppModel.h"
 #include "QEventProcessor.h"
@@ -57,7 +58,7 @@ void EVT_LOGIN_ONLINE_SIGN_IN_HANDLER(QVariant msg) {
         AppModel::instance()->resendTempoPassword(msg);
     }
     else if(action == "recover-password"){
-        qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+        qApp->setOverrideCursor(QCursor(kBusyCursorShape));
         QMap<QString,QVariant> maps = msg.toMap();
         QString emailInput = maps.value("email").toString();
         Draco::instance()->forgotPassword(emailInput);
@@ -116,7 +117,7 @@ void EVT_LOGIN_ONLINE_RECOVER_PASSWORD_HANDLER(QVariant msg) {
 }
 
 void EVT_LOGIN_ONLINE_VERIFY_NEW_DEVICE_HANDLER(QVariant msg) {
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QString pin = msg.toString();
     if(pin != ""){
         Draco::instance()->verifyNewDevice(pin);

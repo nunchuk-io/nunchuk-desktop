@@ -1,3 +1,4 @@
+#include "core/common/AppCursor.h"
 #include "QGroupDashboard.h"
 #include "AppSetting.h"
 #include "Chats/ClientController.h"
@@ -1286,7 +1287,7 @@ bool QGroupDashboard::requestStartKeyCreate(const QString &tag, bool isFirst) {
         QSignerManagement::instance()->clearState();
         QSignerManagement::instance()->clearExecute();
         registerAddKey();
-        qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+        qApp->setOverrideCursor(QCursor(kBusyCursorShape));
         runInConcurrent(
             []() -> bool {
                 auto draftWallet = QAssistedDraftWallets::IsByzantine() ? dynamic_cast<QAssistedDraftWallets *>(QGroupWallets::instance())

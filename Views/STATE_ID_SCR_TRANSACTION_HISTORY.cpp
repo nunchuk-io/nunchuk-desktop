@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "STATE_ID_SCR_TRANSACTION_HISTORY.h"
 #include "QEventProcessor.h"
 #include "Models/AppModel.h"
@@ -39,7 +40,7 @@ void EVT_TRANSACTION_HISTORY_BACK_REQUEST_HANDLER(QVariant msg) {
 }
 
 void EVT_TRANSACTION_INFO_ITEM_SELECTED_HANDLER(QVariant msg) {
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     QString txid = msg.toString();
     QWalletPtr wallet = AppModel::instance()->walletInfoPtr();
     if(txid != "" && wallet && wallet.data()->transactionHistory()){

@@ -463,9 +463,11 @@ bool QNormalSandbox::AddMasterToGroup()
             msg);
         
         if(nunchuk::NunchukException::RUN_OUT_OF_CACHED_XPUB == msg.code()){
+            m_pendingTopUpMaster = key;
             emit needTopUpXpub();
             return false;
         }
+        m_pendingTopUpMaster.reset();
         if (!signer.isNull() && url().isEmpty() && !qUtils::strCompare(m_fingerprintRecovery, signer->fingerPrint())) {
             emit recoverKeyError();
             return false; // add same finger print for recovery
@@ -479,6 +481,41 @@ bool QNormalSandbox::AddMasterToGroup()
         }
     }
     return false;
+}
+
+void QNormalSandbox::armTopUpResume()
+{
+    if (m_pendingTopUpMaster.isNull()) {
+        return;
+    }
+    QSignerManagement::instance()->registerCreateTopUpXpub([]() -> bool {
+        if (auto w = AppModel::instance()->newWalletInfoPtr()) {
+            if (auto sandbox = w->groupSandboxPtr()) {
+                sandbox->resumeAddMasterAfterTopUp();
+            }
+        }
+        return true;
+    });
+}
+
+void QNormalSandbox::cancelTopUpResume()
+{
+    m_pendingTopUpMaster.reset();
+}
+
+void QNormalSandbox::resumeAddMasterAfterTopUp()
+{
+    QMasterSignerPtr master = m_pendingTopUpMaster;
+    m_pendingTopUpMaster.reset();
+    if (master.isNull()) {
+        return;
+    }
+    AppModel::instance()->setMasterSignerInfo(master);
+    if (AddMasterToGroup()) {
+        AppModel::instance()->showToast(0, QString("<b>%1</b> has been added successfully!").arg(master->name()), EWARNING::WarningType::SUCCESS_MSG);
+        setScreenFlow("setup-group-wallet");
+        QEventProcessor::instance()->sendEvent(E::EVT_SETUP_GROUP_WALLET_REQUEST);
+    }
 }
 
 bool QNormalSandbox::AddRemoteToGroup()

@@ -10,10 +10,10 @@ Result<DeleteWalletResult> DeleteWalletUseCase::execute(const DeleteWalletInput 
     QString errormsg = "";
     QJsonObject output;
     bool ret = false;
-    if (qUtils::isValidGroup(input.group_id)) {
-        ret = Byzantine::instance()->DeleteGroupWallet(input.wallet_id, input.group_id, {}, input.passwordToken, input.secQuesToken, output, errormsg);
-    } else if(input.isClaimed) {
+    if (input.isClaimed) {
         ret = Draco::instance()->ClaimingWalletDelete(input.wallet_id, output, errormsg);
+    } else if (qUtils::isValidGroup(input.group_id)) {
+        ret = Byzantine::instance()->DeleteGroupWallet(input.wallet_id, input.group_id, {}, input.passwordToken, input.secQuesToken, output, errormsg);
     } else {
         ret = Draco::instance()->DeleteAssistedWallet(input.wallet_id, {}, input.passwordToken, input.secQuesToken, output, errormsg);
     }

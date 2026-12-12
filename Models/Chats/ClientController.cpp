@@ -1281,19 +1281,6 @@ bool ClientController::deleteDataFromKeyChain(const QString &key)
         .ok();
 }
 
-bool ClientController::readAllDataFromKeyChain()
-{
-    QKeychain::ReadPasswordJob job("NunchukClient");
-    job.setAutoDelete(false);
-    QEventLoop loop;
-    QKeychain::DeletePasswordJob::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
-    job.start();
-    loop.exec();
-    DBG_INFO  << job.key();
-
-    return true;
-}
-
 void ClientController::UploadFile(const QString &file_name,
                                   const QString &mine_type,
                                   const QString &json_info,

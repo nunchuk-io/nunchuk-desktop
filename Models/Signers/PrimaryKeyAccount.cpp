@@ -1,3 +1,4 @@
+#include "core/common/AppCursor.h"
 #include "PrimaryKeyAccount.h"
 #include "Chats/ClientController.h"
 #include "Models/AppModel.h"
@@ -72,7 +73,7 @@ void PrimaryKeyAccount::requestCreateSoftwareSignerXprvPrimaryKey(const QString 
 void PrimaryKeyAccount::loginPrimaryKeySeed() {
     AppModel::instance()->setMasterSignerInfo( QMasterSignerPtr(new QMasterSigner()));
     if (isBusy()) return;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this]() -> bool{
         QMap<QString,QVariant> maps = m_primaryKeyData;
         QString mnemonic = maps["mnemonic"].toString();
@@ -108,7 +109,7 @@ void PrimaryKeyAccount::loginPrimaryKeySeed() {
 void PrimaryKeyAccount::loginPrimaryKeyXprv() {
     AppModel::instance()->setMasterSignerInfo( QMasterSignerPtr(new QMasterSigner()));
     if (isBusy()) return;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this]() -> bool{
         QMap<QString,QVariant> maps = m_primaryKeyData;
         QString xprv = maps["xprv"].toString();

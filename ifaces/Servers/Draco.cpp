@@ -246,7 +246,6 @@ void Draco::applyFederatedSigninResult(const QJsonObject &result)
     setDeviceId(deviceId);
     setDracoToken(tokenId);
     setExpireSec(expireIn);
-    QGuestMigration::instance()->markFederatedSignin();
     QEventProcessor::instance()->sendEvent(E::EVT_NUNCHUK_LOGIN_SUCCEEDED);
 }
 
@@ -5694,7 +5693,7 @@ bool Draco::ClaimingWalletDelete(const QString &local_id, QJsonObject &output, Q
     QString reply_msg = "";
     QString cmd = commands[Premium::CMD_IDX::CLAIMING_WALLET_DELETE_BY_ID];
     cmd.replace("{local_id}", local_id);
-    QJsonObject jsonObj = m_rest->deleteSync(cmd, QJsonObject(), reply_code, reply_msg);
+    QJsonObject jsonObj = m_rest->deleteSync(cmd, QJsonObject(), reply_code, reply_msg, false);
     if (reply_code == DRACO_CODE::SUCCESSFULL) {
         QJsonObject errorObj = jsonObj["error"].toObject();
         int response_code = errorObj["code"].toInt();
@@ -5705,7 +5704,9 @@ bool Draco::ClaimingWalletDelete(const QString &local_id, QJsonObject &output, Q
         }
         errormsg = response_msg;
     } else {
-        errormsg = reply_msg;
+        QString body_msg = jsonObj["error"].toObject()["message"].toString();
+        errormsg = body_msg.isEmpty() ? reply_msg : body_msg;
+        DBG_INFO << "ClaimingWalletDelete failed:" << local_id << reply_code << errormsg;
     }
     return false;
 }

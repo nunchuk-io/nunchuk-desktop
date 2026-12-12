@@ -36,7 +36,7 @@ core::usecase::Result<SupportedSignersResult> SupportedSignersUseCase::execute(c
             std::vector<nunchuk::SingleSigner> signers = bridge::GetSignersFromMasterSigner(masterId);
             if (signers.empty()) {
                 for (const auto& address_type : input.address_types) {
-                    push_back(master->cloneSingleSigner(input.wallet_type, address_type));
+                    push_back(master->cloneSingleSigner(input.wallet_type, address_type, input.wallet_type != nunchuk::WalletType::MINISCRIPT));
                 }                
             } else {
                 for (const auto& k : signers) {

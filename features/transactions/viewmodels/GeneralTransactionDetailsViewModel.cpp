@@ -1,3 +1,4 @@
+#include "core/common/AppCursor.h"
 #include "GeneralTransactionDetailsViewModel.h"
 #include "Models/DeviceModel.h"
 #include "core/ui/UiServices.inc"
@@ -43,7 +44,7 @@ void GeneralTransactionDetailsViewModel::scanDevice() {
     }
     DBG_INFO << "Start scanning devices...";
     m_isScanning = true;
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     m_scanDeviceUC.executeAsync(input, [this](core::usecase::Result<ScanDeviceResult> result) {
         if (m_isScanning) {
             m_isScanning = false;

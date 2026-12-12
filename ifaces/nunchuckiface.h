@@ -479,6 +479,7 @@ public:
                               const std::string& new_passphrase,
                               QWarningMessage& msg);
     void stopInstance(int mode);
+    bool hasInstance(int mode) const;
     void stopOneInstance();
     void stopAllInstance();
     void killHwiProcessAllInstance();

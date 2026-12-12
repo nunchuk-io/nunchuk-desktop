@@ -193,7 +193,7 @@ Rectangle {
                             return null;
                         }
                         else{
-                            if(signerType === NUNCHUCKTYPE.FOREIGN_SOFTWARE || signerType === NUNCHUCKTYPE.NFC){
+                            if(signerType === NUNCHUCKTYPE.FOREIGN_SOFTWARE || signerType === NUNCHUCKTYPE.NFC || signerType === NUNCHUCKTYPE.SATOCHIP_NFC){
                                 return isDummy ? null : helpComp;
                             }
                             if(isLocaluser || isDummy){
@@ -252,7 +252,8 @@ Rectangle {
                 toolTip: {
                     switch(signerType){
                     case NUNCHUCKTYPE.AIRGAP: return QSTR.STR_QML_507
-                    case NUNCHUCKTYPE.NFC: return QSTR.STR_QML_688
+                    case NUNCHUCKTYPE.NFC:
+                    case NUNCHUCKTYPE.SATOCHIP_NFC: return QSTR.STR_QML_688
                     default: return QSTR.STR_QML_508
                     }
                 }

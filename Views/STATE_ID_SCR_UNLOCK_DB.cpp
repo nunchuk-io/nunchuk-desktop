@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "STATE_ID_SCR_UNLOCK_DB.h"
 #include "QEventProcessor.h"
 #include "Models/AppModel.h"
@@ -38,7 +39,7 @@ void SCR_LOGIN_Exit(QVariant msg) {
 }
 
 void EVT_LOGIN_PERFORM_PASSWORD_REQUEST_HANDLER(QVariant msg) {
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QString dbPassphrase = msg.toString();
     QMap<QString, QVariant> dataMap = makeInstanceObject.toMap();
     int state_id = dataMap.value("state_id").toInt();

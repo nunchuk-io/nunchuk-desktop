@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "STATE_ID_SCR_WALLET_INFO.h"
 #include "QEventProcessor.h"
 #include "Models/AppModel.h"
@@ -61,7 +62,7 @@ void deleteClaimedWallet(const QString &wallet_id) {
     input.group_id = "";
     input.isClaimed = true;
     features::wallets::usecases::DeleteWalletUseCase deleteWalletUseCase;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     auto result = deleteWalletUseCase.execute(input);
     qApp->restoreOverrideCursor();
     if (!result.isSuccess()) {

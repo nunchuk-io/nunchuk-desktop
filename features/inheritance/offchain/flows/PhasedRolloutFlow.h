@@ -30,6 +30,7 @@ class PhasedRolloutFlow : public InheritanceFlow {
     bool checkValidCanGoNext() override;
     bool checkFallbackValid();
     double lastStageTimeMLs();
+    double currentActivationTimeMLs();
     bool checkStageCanGoNext();    
     bool validateDateTime(const QVariantMap &firstStage, const QVariantMap &secondStage);
   public slots:

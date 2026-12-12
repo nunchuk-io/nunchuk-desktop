@@ -310,16 +310,30 @@ QVariantList QMasterSigner::getWalletList() {
     return ret;
 }
 
-nunchuk::SingleSigner QMasterSigner::cloneSingleSigner(const nunchuk::WalletType& wallet_type, const nunchuk::AddressType& address_type) {
+nunchuk::SingleSigner QMasterSigner::cloneSingleSigner(const nunchuk::WalletType& wallet_type, const nunchuk::AddressType& address_type, bool allowHwi) {
 
     QString masterId = id().isEmpty() ? fingerPrint() : id();
-    QWarningMessage msg;    
-    nunchuk::SingleSigner signer = bridge::nunchukGetDefaultSignerFromMasterSigner(masterId,
-                                                                                wallet_type,
-                                                                                address_type,
-                                                                                msg);
+    QWarningMessage msg;
+    nunchuk::SingleSigner signer;
+    bool resolved = false;
+    const auto signerType = masterSigner_.get_type();
+    const bool mayCallHwi = signerType == nunchuk::SignerType::HARDWARE ||
+                            signerType == nunchuk::SignerType::COLDCARD_NFC ||
+                            signerType == nunchuk::SignerType::AIRGAP;
+    if (!allowHwi && mayCallHwi) {
+        QWarningMessage cacheMsg;
+        nunchuk::SingleSigner cached = bridge::nunchukGetOriginSingleSigner(
+            fingerPrint(), static_cast<ENUNCHUCK::WalletType>(wallet_type), static_cast<ENUNCHUCK::AddressType>(address_type), 0, cacheMsg);
+        if ((int)EWARNING::WarningType::NONE_MSG == cacheMsg.type() && !cached.get_xpub().empty()) {
+            signer = cached;
+            resolved = true;
+        }
+    } else {
+        signer = bridge::nunchukGetDefaultSignerFromMasterSigner(masterId, wallet_type, address_type, msg);
+        resolved = ((int)EWARNING::WarningType::NONE_MSG == msg.type());
+    }
 
-    if((int)EWARNING::WarningType::NONE_MSG != msg.type()){
+    if (!resolved) {
         msg.resetWarningMessage();
         std::vector<nunchuk::SingleSigner> signers = bridge::GetSignersFromMasterSigner(masterId);
         if (!signers.empty()) {

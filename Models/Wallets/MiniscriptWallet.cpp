@@ -786,6 +786,7 @@ bool MiniscriptWallet::addMasterToWallet(SignerAddedCallback completion) {
             return true;
         }
         if (nunchuk::NunchukException::RUN_OUT_OF_CACHED_XPUB == msg.code()) {
+            m_pendingTopUpXfp.clear();
             emit needTopUpXpub();
         }
     }
@@ -1344,9 +1345,11 @@ void MiniscriptWallet::requestAddExistKey(const QString &xfp) {
                                                                                 static_cast<ENUNCHUCK::AddressType>(walletAddressType()), msg);
 
     if (nunchuk::NunchukException::RUN_OUT_OF_CACHED_XPUB == msg.code()) {
+        m_pendingTopUpXfp = xfp;
         emit needTopUpXpub();
         return;
     }
+    m_pendingTopUpXfp.clear();
     if (!signer.isNull() && (int)EWARNING::WarningType::NONE_MSG == msg.type()) {
         QPointer<MiniscriptWallet> safeThis(this);
         addSignerToWallet(signer, [safeThis]() {
@@ -1357,6 +1360,30 @@ void MiniscriptWallet::requestAddExistKey(const QString &xfp) {
         });
     } else {
         AppModel::instance()->showToast(msg.code(), msg.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+}
+
+void MiniscriptWallet::armTopUpResume() {
+    if (m_pendingTopUpXfp.isEmpty()) {
+        return;
+    }
+    QSignerManagement::instance()->registerCreateTopUpXpub([]() -> bool {
+        if (auto w = AppModel::instance()->newWalletInfoPtr()) {
+            w->resumeAddExistKeyAfterTopUp();
+        }
+        return true;
+    });
+}
+
+void MiniscriptWallet::cancelTopUpResume() {
+    m_pendingTopUpXfp.clear();
+}
+
+void MiniscriptWallet::resumeAddExistKeyAfterTopUp() {
+    const QString xfp = m_pendingTopUpXfp;
+    m_pendingTopUpXfp.clear();
+    if (!xfp.isEmpty()) {
+        requestAddExistKey(xfp);
     }
 }
 

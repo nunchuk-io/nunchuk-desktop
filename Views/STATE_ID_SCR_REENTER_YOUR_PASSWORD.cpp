@@ -105,7 +105,7 @@ void EVT_INPUT_PASSWORD_REQUEST_HANDLER(QVariant msg) {
         break;
     case E::STATE_ID_SCR_WALLET_INFO:
         if (wallet && wallet->servicesTagPtr()->requestDeleteWalletVerifyPassword(password)) {
-            if (wallet->isClaimed() && !wallet->isAssistedWallet()) {
+            if (wallet->isClaimed()) {
                 QString claimedWalletId = wallet->walletId();
                 QEventProcessor::instance()->sendEvent(E::EVT_REENTER_YOUR_PASSWORD_BACK);
                 deleteClaimedWallet(claimedWalletId);

@@ -75,6 +75,7 @@ QPopupEmpty {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Rectangle {
+                    visible: false
                     width: 24
                     height: 24
                     radius: 24

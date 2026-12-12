@@ -18,6 +18,7 @@
  *                                                                        *
  **************************************************************************/
 #include "bridgeifaces.h"
+#include "GuestMigration/QGuestMigration.h"
 #include "Chats/matrixbrigde.h"
 #include "Chats/ClientController.h"
 #include "core/security/InternalEncryptKeyStore.h"
@@ -159,6 +160,10 @@ bool bridge::configureFilesystemPaths(nunchuk::AppSettings &settings,
 void bridge::nunchukMakeInstance(const QString& passphrase, QWarningMessage& msg)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    if (QGuestMigration::instance()->blockForInterruptedMigration()) {
+        msg.setWarningMessage(-1, QStringLiteral("An unfinished Guest migration must be resolved first."), EWARNING::WarningType::EXCEPTION_MSG);
+        return;
+    }
     AppModel::instance()->requestClearData();
     bool encrypted = (passphrase == "") ? false : true;
     AppSetting::instance()->setGroupSetting("");
@@ -248,6 +253,10 @@ void bridge::nunchukMakeInstanceForAccount(const QString &account,
                                            QWarningMessage &msg)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    if (QGuestMigration::instance()->blockForInterruptedMigration()) {
+        msg.setWarningMessage(-1, QStringLiteral("An unfinished Guest migration must be resolved first."), EWARNING::WarningType::EXCEPTION_MSG);
+        return;
+    }
     {
         StartupScope s("bridge::makeInstanceForAccount -> requestClearData");
         AppModel::instance()->requestClearData();
@@ -3535,13 +3544,13 @@ std::vector<nunchuk::SingleSigner> bridge::nunchukGetTransactionSigners(const QS
     return nunchukiface::instance()->GetTransactionSigners(wallet_id.toStdString(), tx_id.toStdString(), msg);
 }
 
-std::vector<nunchuk::SingleSigner> bridge::CreateSupportedSigners(const nunchuk::AddressType& address_type, const nunchuk::WalletType &walletType) {
+std::vector<nunchuk::SingleSigner> bridge::CreateSupportedSigners(const nunchuk::AddressType& address_type, const nunchuk::WalletType &walletType, bool allowHwi) {
     std::vector<nunchuk::SingleSigner> supportedSigners {};
     auto masterList = AppModel::instance()->masterSignerList();
     auto singleList = AppModel::instance()->remoteSignerList();
     if (masterList && singleList) {
         for (auto master : masterList->fullList()) {
-            supportedSigners.push_back(master->cloneSingleSigner(walletType, address_type));
+            supportedSigners.push_back(master->cloneSingleSigner(walletType, address_type, allowHwi));
         }
         for (auto single : singleList->fullList()) {
             supportedSigners.push_back(single->originSingleSigner());
@@ -3554,7 +3563,7 @@ QJsonArray bridge::makeExistingSigners(const nunchuk::AddressType& address_type,
     if (address_type == nunchuk::AddressType::TAPROOT) {
         Draco::instance()->GetTaprootSupportedCached();
     }
-    std::vector<nunchuk::SingleSigner> available_signers = bridge::CreateSupportedSigners(address_type, walletType);
+    std::vector<nunchuk::SingleSigner> available_signers = bridge::CreateSupportedSigners(address_type, walletType, walletType != nunchuk::WalletType::MINISCRIPT);
     QList<QJsonObject> list;
     for (const auto &signer : available_signers) {
         QSingleSignerPtr signerPtr = QSingleSignerPtr(new QSingleSigner(signer));
@@ -3658,7 +3667,7 @@ void bridge::CreateAssignAvailableSigners(nunchuk::AddressType address_type,
     // which are not thread-safe. Accessing them from a pooled thread while the main thread
     // modifies the list (e.g. after adding a new signer) causes a race on QSharedPointer
     // refcounts and crashes at QtPrivate::RefCount::ref().
-    std::vector<nunchuk::SingleSigner> captured_signers = bridge::CreateSupportedSigners(address_type, wallet_type);
+    std::vector<nunchuk::SingleSigner> captured_signers = bridge::CreateSupportedSigners(address_type, wallet_type, wallet_type != nunchuk::WalletType::MINISCRIPT);
     runInConcurrent(
         [address_type, wallet_type, captured_signers]() -> std::vector<nunchuk::SingleSigner> {
             if (address_type == nunchuk::AddressType::TAPROOT) {

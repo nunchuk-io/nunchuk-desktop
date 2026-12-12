@@ -10,6 +10,8 @@ Item {
     id: _root
     anchors.fill: parent
     property bool pendingKeep: false
+    property int promptWallets: 0
+    property int promptKeys: 0
 
     function itemsText(wallets, keys) {
         var parts = []
@@ -37,10 +39,52 @@ Item {
         closePolicy: Popup.NoAutoClose
         labels: [STR.STR_QML_2592, STR.STR_QML_2593, STR.STR_QML_2594]
         funcs: [
-            function() { _root.startMigrate(false) },
+            function() {
+                _confirmDelete.contentText = STR.STR_QML_2615.arg(_root.itemsText(_root.promptWallets, _root.promptKeys))
+                _confirmDelete.open()
+            },
             function() { _root.startMigrate(true) },
             function() { GuestMigration.dismissPrompt() }
         ]
+    }
+
+    QPopupInfoTwoButtons {
+        id: _confirmDelete
+        title: STR.STR_QML_2614
+        contentText: ""
+        closePolicy: Popup.NoAutoClose
+        labels: [STR.STR_QML_433, STR.STR_QML_432]
+        funcs: [
+            function() { _root.startMigrate(false) },
+            function() { Qt.callLater(function() { _prompt.open() }) }
+        ]
+    }
+
+    QPopupInfoTwoButtons {
+        id: _interruptedKeep
+        title: STR.STR_QML_2617
+        contentText: STR.STR_QML_2618
+        closePolicy: Popup.NoAutoClose
+        labels: [STR.STR_QML_097, STR.STR_QML_035]
+        funcs: [
+            function() {
+                GuestMigration.resolveInterrupted(true)
+                AppModel.showToast(0, STR.STR_QML_2620, EWARNING.SUCCESS_MSG)
+            },
+            function() { GuestMigration.resolveInterrupted(false) }
+        ]
+    }
+
+    QPopupInfo {
+        id: _interruptedMove
+        title: STR.STR_QML_2617
+        contentText: STR.STR_QML_2619
+        btnLabel: STR.STR_QML_097
+        closePolicy: Popup.NoAutoClose
+        action: function() {
+            GuestMigration.resolveInterrupted(true)
+            AppModel.showToast(0, STR.STR_QML_2620, EWARNING.SUCCESS_MSG)
+        }
     }
 
     QPopupBusyLoading {
@@ -86,6 +130,14 @@ Item {
                     lineHeightMode: Text.FixedHeight
                     lineHeight: 28
                     text: STR.STR_QML_2603
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                QLato {
+                    width: parent.width
+                    wrapMode: Text.WordWrap
+                    font.pixelSize: 14
+                    color: "#CF4018"
+                    text: STR.STR_QML_2616
                     horizontalAlignment: Text.AlignHCenter
                 }
                 QTextInputBoxTypeB {
@@ -144,8 +196,18 @@ Item {
             }
         }
         function onPromptRequested(wallets, keys) {
+            _root.promptWallets = wallets
+            _root.promptKeys = keys
             _prompt.contentText = STR.STR_QML_2591.arg(_root.itemsText(wallets, keys))
             _prompt.open()
+        }
+        function onInterruptedMigrationFound(keep) {
+            if (_interruptedKeep.opened || _interruptedMove.opened) return
+            if (keep) {
+                _interruptedKeep.open()
+            } else {
+                _interruptedMove.open()
+            }
         }
         function onPassphraseRequired(keep) {
             _root.pendingKeep = keep
@@ -160,6 +222,10 @@ Item {
         }
         function onMigrateFinished(success, keep, wallets, keys, reason, message) {
             _passphrase.close()
+            if (reason === "RELOAD_FAILED") {
+                AppModel.showToast(-1, STR.STR_QML_2613, EWARNING.EXCEPTION_MSG)
+                return
+            }
             if (success) {
                 var items = _root.itemsText(wallets, keys)
                 var text = keep ? STR.STR_QML_2600.arg(items) : STR.STR_QML_2601.arg(items)
@@ -171,6 +237,8 @@ Item {
                 errorText = STR.STR_QML_2607
             } else if (reason === "INVALID_ACCOUNT") {
                 errorText = STR.STR_QML_2608
+            } else if (reason === "ACCOUNT_ENCRYPTED") {
+                errorText = STR.STR_QML_2612
             } else if (reason === "GENERIC") {
                 errorText = STR.STR_QML_2604.arg(message)
             }

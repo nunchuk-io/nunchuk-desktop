@@ -2,6 +2,7 @@
 #include "core/common/resources/AppStrings.h"
 #include "core/ui/UiServices.inc"
 #include "core/utils/Utils.h"
+#include "Premiums/QInheritancePlan.h"
 
 namespace features::inheritance::offchain::flows {
 using namespace core::flow;
@@ -67,7 +68,7 @@ double PhasedRolloutFlow::lastStageTimeMLs() {
     if (!(qUtils::strCompare(beneficiary_mode, "MULTIPLE") && qUtils::strCompare(release_method, "INDIVIDUAL"))) {
         QJsonArray stages = inheritance.value("stages").toArray();
         if (stages.isEmpty()) {
-            return -1;
+            return currentActivationTimeMLs();
         }
         QJsonObject lastStage = stages.last().toObject();
         DBG_INFO << "[PhasedRolloutFlow::lastStageTimeMLs] beneficiary:" << "lastStage:" << lastStage;
@@ -79,7 +80,8 @@ double PhasedRolloutFlow::lastStageTimeMLs() {
             QJsonObject beneficiary = beneficiaryValue.toObject();
             QJsonArray stages = beneficiary.value("stages").toArray();
             if (stages.isEmpty()) {
-                return -1;
+                maxLastStageTimeMillis = std::max(maxLastStageTimeMillis, currentActivationTimeMLs());
+                continue;
             }
             QJsonObject lastStage = stages.last().toObject();
             DBG_INFO << "[PhasedRolloutFlow::lastStageTimeMLs] beneficiary:" << beneficiary.value("email").toString() << "lastStage:" << lastStage;
@@ -87,6 +89,15 @@ double PhasedRolloutFlow::lastStageTimeMLs() {
         }
         return maxLastStageTimeMillis;
     }
+}
+
+double PhasedRolloutFlow::currentActivationTimeMLs() {
+    GUARD_SERVICE_WALLET_INHERITANCE_PLAN(-1)
+    double activationTime = ihPlan->activationTimeMillis();
+    if (activationTime <= 0) {
+        activationTime = inheritance().value("activation_time_milis").toDouble();
+    }
+    return activationTime > 0 ? activationTime : -1;
 }
 
 bool PhasedRolloutFlow::checkStageCanGoNext() {

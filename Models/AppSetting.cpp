@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "AppSetting.h"
 #include "AppModel.h"
 #include "Servers/Draco.h"
@@ -1081,7 +1082,7 @@ QStringList AppSetting::favoriteAddresses()
 
 void AppSetting::loadFavoriteAddresses()
 {
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     if(CLIENT_INSTANCE->isSubscribed()){
         QJsonObject output;
         QString errormsg = "";
@@ -1123,7 +1124,7 @@ void AppSetting::setFavoriteAddresses(const QStringList &newFavoriteAddresses)
 
 void AppSetting::removeFavoriteAddress(const QString &label, const QString &address)
 {
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     if(CLIENT_INSTANCE->isSubscribed()){
         QJsonObject output;
         QString errormsg = "";
@@ -1153,7 +1154,7 @@ void AppSetting::removeFavoriteAddress(const QString &label, const QString &addr
 
 void AppSetting::addFavoriteAddress(const QString &label, const QString &address)
 {
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     if(CLIENT_INSTANCE->isSubscribed()){
         QJsonObject output;
         QString errormsg = "";
@@ -1176,7 +1177,7 @@ void AppSetting::addFavoriteAddress(const QString &label, const QString &address
 
 void AppSetting::updateFavoriteAddress(const QString &label, const QString &address)
 {
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     if(CLIENT_INSTANCE->isSubscribed()){
         QJsonObject output;
         QString errormsg = "";

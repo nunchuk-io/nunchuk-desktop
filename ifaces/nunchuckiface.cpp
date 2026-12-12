@@ -2353,6 +2353,14 @@ void nunchukiface::stopOneInstance()
     stopInstance(nunchukMode());
 }
 
+bool nunchukiface::hasInstance(int mode) const
+{
+    if (mode < LOCAL_MODE || mode > ONLINE_MODE) {
+        return false;
+    }
+    return nunchuk_instance_[mode] != nullptr;
+}
+
 void nunchukiface::stopInstance(int mode)
 {
     if (mode < LOCAL_MODE || mode > ONLINE_MODE) {

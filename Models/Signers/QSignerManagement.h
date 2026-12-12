@@ -44,6 +44,7 @@ public:
 
     void registerCreateTopUpXpub(Execute func);
     bool finishCreateTopUpXpub();
+    void clearTopUpXpub();
 
     QJsonObject currentSignerJs() const;
     QVariant currentSigner() const;

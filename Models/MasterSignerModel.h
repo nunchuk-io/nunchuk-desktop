@@ -124,7 +124,7 @@ public:
     void setAddress(const QString &address);
 
     Q_INVOKABLE QVariantList getWalletList();
-    nunchuk::SingleSigner cloneSingleSigner(const nunchuk::WalletType& wallet_type, const nunchuk::AddressType& address_type);
+    nunchuk::SingleSigner cloneSingleSigner(const nunchuk::WalletType& wallet_type, const nunchuk::AddressType& address_type, bool allowHwi = true);
 
     bool isMine() const;
 

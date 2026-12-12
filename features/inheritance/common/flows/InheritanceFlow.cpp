@@ -57,10 +57,10 @@ void InheritanceFlow::finalizeInheritanceChanges() {
     } else {
         QJsonObject inheritance = this->inheritance();
         QString distribution_method = inheritance.value("distribution_method").toString();
+        if (!checkValidCanGoNext()) return;
         if (!qUtils::strCompare(distribution_method, "CUSTOMIZE")) {
             finalizeChanges();
         } else {
-            if (!checkValidCanGoNext()) return;
             QString beneficiary_mode = inheritance.value("beneficiary_mode").toString();
             QString release_method = inheritance.value("release_method").toString();
             if (!(qUtils::strCompare(beneficiary_mode, "MULTIPLE") && qUtils::strCompare(release_method, "INDIVIDUAL"))) {

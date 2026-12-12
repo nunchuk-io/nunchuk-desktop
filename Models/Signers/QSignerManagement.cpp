@@ -183,12 +183,17 @@ void QSignerManagement::registerCreateTopUpXpub(Execute func) {
     m_executeTopUpXpub = func;
 }
 
+void QSignerManagement::clearTopUpXpub() {
+    m_executeTopUpXpub = nullptr;
+}
+
 bool QSignerManagement::finishCreateTopUpXpub() {
     if (m_executeTopUpXpub != nullptr) {
-        if (m_executeTopUpXpub()) {
+        Execute func = m_executeTopUpXpub;
+        m_executeTopUpXpub = nullptr;
+        if (func()) {
             // Top up xpub done
         }
-        m_executeTopUpXpub = nullptr;
         return true;
     }
     return false;

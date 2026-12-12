@@ -97,23 +97,47 @@ KeychainEntry KeychainService::remove(const QString &service, const QString &key
     return runBlocking([this, service, key]() { return doRemove(service, key); });
 }
 
+#ifdef USE_KEYCHAIN
+namespace {
+
+// The job must outlive the queued JobExecutor::jobFinished() that qtkeychain
+// posts when finished() is emitted from another thread, so it is heap-allocated
+// with autoDelete (deleteLater is posted after jobFinished) and never a stack object.
+KeychainEntry execute(QKeychain::Job *job)
+{
+    KeychainEntry entry;
+    bool done = false;
+    QEventLoop loop;
+    QObject::connect(job, &QKeychain::Job::finished, &loop, [&](QKeychain::Job *finishedJob) {
+        entry.error = finishedJob->error();
+        entry.errorString = finishedJob->errorString();
+        if (entry.error == QKeychain::NoError) {
+            if (auto *readJob = qobject_cast<QKeychain::ReadPasswordJob *>(finishedJob)) {
+                entry.data = readJob->binaryData();
+            }
+        }
+        done = true;
+        loop.quit();
+    });
+    job->start();
+    if (!done) {
+        loop.exec();
+    }
+    return entry;
+}
+
+}  // namespace
+#endif
+
 KeychainEntry KeychainService::doRead(const QString &service, const QString &key)
 {
     KeychainEntry entry;
 #ifdef USE_KEYCHAIN
     StartupScope scope(QString("keychain read %1/%2").arg(service, key));
-    QKeychain::ReadPasswordJob job(service);
-    job.setAutoDelete(false);
-    job.setKey(key);
-    QEventLoop loop;
-    QKeychain::ReadPasswordJob::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
-    job.start();
-    loop.exec();
-    entry.error = job.error();
-    entry.errorString = job.errorString();
-    if (entry.error == QKeychain::NoError) {
-        entry.data = job.binaryData();
-    } else {
+    auto *job = new QKeychain::ReadPasswordJob(service);
+    job->setKey(key);
+    entry = execute(job);
+    if (entry.error != QKeychain::NoError) {
         DBG_INFO << "Could not read data from the keychain:" << service << key << entry.errorString;
     }
 #else
@@ -128,16 +152,10 @@ KeychainEntry KeychainService::doWrite(const QString &service, const QString &ke
 {
     KeychainEntry entry;
 #ifdef USE_KEYCHAIN
-    QKeychain::WritePasswordJob job(service);
-    job.setAutoDelete(false);
-    job.setKey(key);
-    job.setBinaryData(data);
-    QEventLoop loop;
-    QKeychain::WritePasswordJob::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
-    job.start();
-    loop.exec();
-    entry.error = job.error();
-    entry.errorString = job.errorString();
+    auto *job = new QKeychain::WritePasswordJob(service);
+    job->setKey(key);
+    job->setBinaryData(data);
+    entry = execute(job);
     if (entry.error != QKeychain::NoError) {
         DBG_INFO << "Could not save data to the keychain:" << service << key << entry.errorString;
     }
@@ -154,15 +172,9 @@ KeychainEntry KeychainService::doRemove(const QString &service, const QString &k
 {
     KeychainEntry entry;
 #ifdef USE_KEYCHAIN
-    QKeychain::DeletePasswordJob job(service);
-    job.setAutoDelete(false);
-    job.setKey(key);
-    QEventLoop loop;
-    QKeychain::DeletePasswordJob::connect(&job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
-    job.start();
-    loop.exec();
-    entry.error = job.error();
-    entry.errorString = job.errorString();
+    auto *job = new QKeychain::DeletePasswordJob(service);
+    job->setKey(key);
+    entry = execute(job);
     if (entry.error != QKeychain::NoError) {
         DBG_INFO << "Could not delete data from the keychain:" << service << key << entry.errorString;
     }

@@ -559,7 +559,7 @@ QJsonObject QRest::putSync(const QString &cmd, QMap<QString, QString> paramsQuer
     }
 }
 
-QJsonObject QRest::deleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg)
+QJsonObject QRest::deleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg, bool notifyError)
 {
     if (appShuttingDown()) {
         reply_code = -1;
@@ -567,12 +567,12 @@ QJsonObject QRest::deleteSync(const QString &cmd, QJsonObject data, int &reply_c
         return QJsonObject();
     }
     if (QThread::currentThread() == this->thread()) {
-        return doDeleteSync(cmd, data, reply_code, reply_msg);
+        return doDeleteSync(cmd, data, reply_code, reply_msg, notifyError);
     }
     else {
         QJsonObject ret;
         QMetaObject::invokeMethod(this, [=, this, &ret, &reply_code, &reply_msg]() mutable {
-            ret = doDeleteSync(cmd, data, reply_code, reply_msg);
+            ret = doDeleteSync(cmd, data, reply_code, reply_msg, notifyError);
         }, Qt::BlockingQueuedConnection);
         return ret;
     }
@@ -1198,7 +1198,7 @@ QJsonObject QRest::doPutSync(const QString &cmd, QMap<QString, QString> paramsQu
     return ret;
 }
 
-QJsonObject QRest::doDeleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg)
+QJsonObject QRest::doDeleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg, bool notifyError)
 {
     QString command = commandByNetwork(cmd);
     QFunctionTime f(QString("DELETE %1").arg(command));
@@ -1245,7 +1245,9 @@ QJsonObject QRest::doDeleteSync(const QString &cmd, QJsonObject data, int &reply
             if(reply_code >= QNetworkReply::ConnectionRefusedError && reply_code <= QNetworkReply::UnknownNetworkError){
                 reply_msg = STR_CPP_111;
             }
-            AppModel::instance()->showToast(reply_code, reply_msg, EWARNING::WarningType::EXCEPTION_MSG);
+            if (notifyError) {
+                AppModel::instance()->showToast(reply_code, reply_msg, EWARNING::WarningType::EXCEPTION_MSG);
+            }
         }
     }
     QByteArray response_data = reply->readAll();

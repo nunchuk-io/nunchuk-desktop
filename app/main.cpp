@@ -410,6 +410,7 @@ int main(int argc, char* argv[])
     QEventProcessor::instance()->setContextProperty("OnBoarding", QVariant::fromValue(OnBoardingModel::instance()));
     QEventProcessor::instance()->setContextProperty("PDFPrinter", QVariant::fromValue(QPDFPrinter::instance()));
     QEventProcessor::instance()->setContextProperty("SignerManagement", QVariant::fromValue(QSignerManagement::instance()));
+    QGuestMigration::instance()->recoverInterruptedDecryption();
     QEventProcessor::instance()->setContextProperty("GuestMigration", QVariant::fromValue(QGuestMigration::instance()));
     app::registerContextProperty();
     app::registerViewModels();

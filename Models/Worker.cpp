@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "Worker.h"
 #include <QElapsedTimer>
 #include "bridgeifaces.h"
@@ -1866,7 +1867,7 @@ void Controller::slotFinishTransactionChanged(const QString &tx_id,
                                               nunchuk::Transaction tx)
 {
     DBG_INFO << tx_id << status << wallet_id;
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     if(AppModel::instance()->walletList()){
         QWalletPtr wallet = AppModel::instance()->walletList()->getWalletById(wallet_id);
         if(wallet){

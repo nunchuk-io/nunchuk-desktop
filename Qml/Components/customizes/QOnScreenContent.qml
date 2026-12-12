@@ -68,7 +68,6 @@ Item {
         }
         Loader {
             id: extraTopInfo
-            height: extraTopInfo.item ? extraTopInfo.item.height : 0
             anchors.top: parent.top
         }
     }
@@ -117,7 +116,6 @@ Item {
                     }
                     Loader {
                         id: extraHeaderInfo
-                        height: extraHeaderInfo.item ? extraHeaderInfo.item.height : 0
                         anchors.verticalCenter: parent.verticalCenter
                     }
                 }

@@ -114,7 +114,6 @@ public:
     QByteArray readDataFromKeyChain(const QString &key);
     bool saveDataToKeyChain(const QString &key, const QByteArray &data);
     bool deleteDataFromKeyChain(const QString &key);
-    bool readAllDataFromKeyChain();
 
     struct StayLoggedInData {
         enum class State { Valid, Absent, Unavailable };

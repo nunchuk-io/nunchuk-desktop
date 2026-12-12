@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "STATE_ID_ROOT.h"
 #include "Chats/ClientController.h"
 #include "Models/AppModel.h"
@@ -60,7 +61,7 @@ void EVT_ONS_CLOSE_REQUEST_HANDLER(QVariant msg) {
 
 void EVT_STARTING_APPLICATION_LOCALMODE_HANDLER(QVariant msg) {
     int isPrimaryKey = msg.toInt();
-    if (!AppModel::instance()->inititalized()) {
+    if (!AppModel::instance()->inititalized() || !nunchukiface::instance()->hasInstance(LOCAL_MODE)) {
         if (isPrimaryKey > 0) {
             QEventProcessor::instance()->sendEvent(E::EVT_GOTO_APP_SETTINGS_TAB, msg);
         } else {
@@ -204,7 +205,7 @@ void EVT_CLOSE_TO_SERVICE_SETTINGS_REQUEST_HANDLER(QVariant msg) {}
 void EVT_NUNCHUK_LOGIN_SUCCEEDED_HANDLER(QVariant msg) {
     AppModel::instance()->requestClearData();
     timeoutHandler(100, []() {
-        qApp->setOverrideCursor(Qt::WaitCursor);
+        qApp->setOverrideCursor(kBusyCursorShape);
         QMap<QString, QVariant> makeInstanceData;
         makeInstanceData["state_id"] = E::STATE_ID_SCR_HOME_ONLINE;
         const bool instanceReady = AppModel::instance()->makeInstanceForAccount(makeInstanceData, "");

@@ -1,3 +1,4 @@
+#include "core/common/AppCursor.h"
 #include "QGroupWallets.h"
 #include "Chats/ClientController.h"
 #include "QEventProcessor.h"
@@ -104,7 +105,7 @@ void QGroupWallets::AcceptGroupWallet()
         return;
     }
 
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
 
     auto dashboard = mDashboard;
     const QString groupId = dashboard->groupId();
@@ -146,7 +147,7 @@ void QGroupWallets::DenyGroupWallet()
 {
     if (!mDashboard) return;
     if (isBusy()) return;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QPointer<QGroupDashboard> safeThis(mDashboard.data());
     runInConcurrent([safeThis]() ->bool{
         SAFE_QPOINTER_CHECK(ptrLamda, safeThis)
@@ -167,7 +168,7 @@ void QGroupWallets::ResetGroupWallet()
 {
     if (!mDashboard) return;
     if (isBusy()) return;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     QPointer<QGroupDashboard> safeThis(mDashboard.data());
     runInConcurrent([safeThis]() ->bool{
         SAFE_QPOINTER_CHECK(ptrLamda, safeThis)

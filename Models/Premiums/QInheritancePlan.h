@@ -62,6 +62,7 @@ class QInheritancePlan : public QBasePremium {
     void GetInheritancePlan();
 
     QJsonObject JsBody();
+    double activationTimeMillis() const;
     bool inheritancePlanRequiredSignatures(ReqiredSignaturesInfo &info, bool isCancel = false);
     bool RequestInheritancePlanUpdate();
     bool RequestInheritancePlanCreate();

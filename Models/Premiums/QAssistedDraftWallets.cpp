@@ -1,3 +1,4 @@
+#include "core/common/AppCursor.h"
 #include "QAssistedDraftWallets.h"
 #include "AppModel.h"
 #include "Premiums/QGroupWalletDummyTx.h"
@@ -702,7 +703,7 @@ void QAssistedDraftWallets::addExistingKeyAsync(const QString &xfp) {
     currentSignerInfo["xfp"] = xfp;
     currentSignerInfo["preset_account"] = accountIndex;
     QSignerManagement::instance()->setCurrentSigner(currentSignerInfo);
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this, xfp, accountIndex]() -> bool {
         QWarningMessage msg;
         nunchuk::SingleSigner signer = bridge::nunchukGetOriginSingleSigner(xfp, walletType(), ENUNCHUCK::AddressType::NATIVE_SEGWIT, accountIndex, msg);
@@ -788,7 +789,7 @@ bool QAssistedDraftWallets::expectedSignerForVerify(const QString &xfp, const QS
 
 void QAssistedDraftWallets::requestVerifySingleSignerViaConnectDevice(const int index, const QString &verifyType, const QString &verificationMethod, const QString &xfp, const QString &derivationPath) {
 
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this, verifyType, verificationMethod, index, xfp, derivationPath]() ->bool{
         // Prefer the caller-provided xfp/derivationPath (see header comment); only fall back to the
         // global for any other caller that still doesn't pass them.
@@ -836,7 +837,7 @@ void QAssistedDraftWallets::requestVerifySingleSignerViaConnectDevice(const int 
 
 void QAssistedDraftWallets::requestVerifySingleSignerViaQR(const QStringList &qr_data, const QString &verifyType, const QString &verificationMethod) {
     DBG_INFO << "verifyType: " << verifyType << "qr_data size: " << qr_data.size();
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this, qr_data, verifyType, verificationMethod]() ->bool{
         QWarningMessage msg;
         nunchuk::SingleSigner qrSigner = bridge::nunchukParseQRSigners(qr_data, configurableVerifyAccountIndex(), msg);
@@ -865,7 +866,7 @@ void QAssistedDraftWallets::requestVerifySingleSignerViaQR(const QStringList &qr
 
 void QAssistedDraftWallets::requestVerifySingleSignerViaFile(const QString &fileName, const QString &verifyType, const QString &verificationMethod) {
     DBG_INFO << "verifyType: " << verifyType << "fileName: " << fileName;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this, fileName, verifyType, verificationMethod]() ->bool{
         QWarningMessage msg;
         QString file_path = qUtils::QGetFilePath(fileName);
@@ -1059,7 +1060,7 @@ void QAssistedDraftWallets::newAccountIndexCached(const QString &xfp, int index)
 
 bool QAssistedDraftWallets::requestQRAddOrReplacementWithIndexAsync(const QStringList &qr_data, int index) {
     DBG_INFO << "index: " << index << "qr_data size: " << qr_data.size();
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this, index, qr_data]() ->bool{
         QWarningMessage msg;
         int accountIndex = index;
@@ -1106,7 +1107,7 @@ bool QAssistedDraftWallets::requestQRAddOrReplacementWithIndexAsync(const QStrin
 
 bool QAssistedDraftWallets::requestImportFileAddOrReplacementWithIndexAsync(const QString &fileName, int index) {
     DBG_INFO << "index: " << index << "fileName: " << fileName;
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this, index, fileName]() ->bool{
         int accountIndex = index;
         QJsonObject currentSignerInfo = QSignerManagement::instance()->currentSignerJs();
@@ -1189,7 +1190,7 @@ bool QAssistedDraftWallets::requestAddOrReplacementBothIndicesIfPossible(const Q
 }
 
 bool QAssistedDraftWallets::requestAddOrReplacementBothIndicesIfPossibleAsync(const QString &xfp) {
-    qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
     runInConcurrent([this, xfp]() ->bool{
         bool ret = requestAddOrReplacementBothIndicesIfPossible(xfp);
         return ret;

@@ -235,7 +235,7 @@ QOnScreenContentTypeA {
             }
 
             onButtonClicked: {
-                if (signerType === NUNCHUCKTYPE.NFC) {
+                if (signerType === NUNCHUCKTYPE.NFC || signerType === NUNCHUCKTYPE.SATOCHIP_NFC) {
                     _info.open()
                     return
                 }

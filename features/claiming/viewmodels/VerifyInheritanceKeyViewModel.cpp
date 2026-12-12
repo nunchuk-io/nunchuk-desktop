@@ -1,3 +1,4 @@
+#include "core/common/AppCursor.h"
 #include "VerifyInheritanceKeyViewModel.h"
 #include "core/bridge/ExternalBridges.h"
 #include "core/common/resources/AppStrings.h"
@@ -166,7 +167,7 @@ void VerifyInheritanceKeyViewModel::onSignClicked() {
             return;
         }
         m_isSigning = true;
-        qApp->setOverrideCursor(QCursor(Qt::WaitCursor));
+        qApp->setOverrideCursor(QCursor(kBusyCursorShape));
         SignMessageInput input;
         input.message = message();
         input.signers = {currentSigner()};

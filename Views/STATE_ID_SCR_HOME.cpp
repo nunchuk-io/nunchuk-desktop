@@ -17,6 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.  *
  *                                                                        *
  **************************************************************************/
+#include "core/common/AppCursor.h"
 #include "STATE_ID_SCR_HOME.h"
 #include "Models/AppModel.h"
 #include "Models/SingleSignerModel.h"
@@ -212,7 +213,7 @@ void EVT_HOME_WALLET_COPY_ADDRESS_HANDLER(QVariant msg) {
 }
 
 void EVT_HOME_TRANSACTION_INFO_REQUEST_HANDLER(QVariant msg) {
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     QString txid = msg.toString();
     QWalletPtr wallet = AppModel::instance()->walletInfoPtr();
     if (txid != "" && wallet && wallet.data()->transactionHistory()) {

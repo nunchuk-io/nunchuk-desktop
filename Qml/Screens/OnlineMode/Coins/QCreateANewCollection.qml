@@ -206,8 +206,9 @@ QOnScreenContentTypeB {
             }
             Item {
                 id: name
+                visible: false
                 width: parent.width
-                height: _avatar.childrenRect.height
+                height: 0
                 Column {
                     id: _avatar
                     width: parent.width

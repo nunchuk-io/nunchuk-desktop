@@ -335,7 +335,9 @@ void CreatingWallet::startGetXpubs(int indexXpub)
         data["isTopUpXpub"] = true;
         DBG_INFO << "startScanDevices for TopUpXpub: " << data;
         AppModel::instance()->startScanDevices(QVariant::fromValue(data));
-    }   
+    } else {
+        QSignerManagement::instance()->clearTopUpXpub();
+    }
 }
 
 bool CreatingWallet::editBIP32Path(const QVariant &singleData, const QVariant &customData, const QString &path) {

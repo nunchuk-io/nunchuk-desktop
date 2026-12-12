@@ -1,5 +1,6 @@
 #ifndef WORKERTHREAD_H
 #define WORKERTHREAD_H
+#include "core/common/AppCursor.h"
 #include <QObject>
 #include <QThread>
 #include <QQueue>
@@ -234,7 +235,7 @@ if (!(ptr)) return;                            \
 
 
 inline bool isBusy() {
-    if (QApplication::overrideCursor() && QApplication::overrideCursor()->shape() == Qt::WaitCursor) {
+    if (QApplication::overrideCursor() && QApplication::overrideCursor()->shape() == kBusyCursorShape) {
         qDebug() << "Cursor is currently in wait state.";
         return true;
     }

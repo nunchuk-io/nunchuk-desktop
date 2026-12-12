@@ -114,7 +114,7 @@ public:
                         GetRequestOptions options = GetRequestOptions());
     QJsonObject putSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg);
     QJsonObject putSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QJsonObject data, int &reply_code, QString &reply_msg);
-    QJsonObject deleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg);
+    QJsonObject deleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg, bool notifyError = true);
     QJsonObject deleteSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QJsonObject data, int &reply_code, QString &reply_msg);
 
 private:
@@ -138,7 +138,7 @@ private:
                           GetRequestOptions options);
     QJsonObject doPutSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg);
     QJsonObject doPutSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QJsonObject data, int &reply_code, QString &reply_msg);
-    QJsonObject doDeleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg);
+    QJsonObject doDeleteSync(const QString &cmd, QJsonObject data, int &reply_code, QString &reply_msg, bool notifyError = true);
     QJsonObject doDeleteSync(const QString &cmd, QMap<QString, QString> paramsQuery, QMap<QString, QString> paramsHeader, QJsonObject data, int &reply_code, QString &reply_msg);
 };
 

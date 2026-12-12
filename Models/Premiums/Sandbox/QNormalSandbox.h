@@ -103,6 +103,9 @@ public slots:
     void slotClearOccupied();
     virtual bool editBIP32Path(int index, const QString &master_id, const QString& path);
     void slotFinishSandboxWallet(const QString &wallet_id, bool reqClose);
+    void armTopUpResume();
+    void cancelTopUpResume();
+    void resumeAddMasterAfterTopUp();
 signals:
     void groupSandboxChanged();
     void finishSandboxWallet(const QString &wallet_id, bool reqClose);
@@ -119,4 +122,5 @@ protected:
     QTimer                  m_occupied;
     QString                 m_filePathRecovery {""};
     QStringList             m_qrTagsRecovery {};
+    QMasterSignerPtr        m_pendingTopUpMaster {};
 };

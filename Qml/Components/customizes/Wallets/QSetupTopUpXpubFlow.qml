@@ -43,9 +43,15 @@ Item {
             function() {
                 var signerData = _content.contentItem.selectedKey
                 signerData["isTopUpXpub"] = true
+                if (topUpXpub && typeof topUpXpub.armTopUpResume === "function") {
+                    topUpXpub.armTopUpResume()
+                }
                 AppModel.startScanDevices(signerData)
              },
             function() {
+                if (topUpXpub && typeof topUpXpub.cancelTopUpResume === "function") {
+                    topUpXpub.cancelTopUpResume()
+                }
                 _topUpXpub.close()
             }
         ]

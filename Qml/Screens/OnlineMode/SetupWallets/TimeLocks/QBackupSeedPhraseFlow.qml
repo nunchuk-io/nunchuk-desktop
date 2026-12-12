@@ -237,7 +237,7 @@ QPopupOverlayScreen {
                         case NUNCHUCKTYPE.ADD_LEDGER: return STR.STR_QML_824
                         case NUNCHUCKTYPE.ADD_TREZOR: return ""
                         case NUNCHUCKTYPE.ADD_COLDCARD: return STR.STR_QML_911
-                        case NUNCHUCKTYPE.ADD_BITBOX: return ""
+                        case NUNCHUCKTYPE.ADD_BITBOX: return STR.STR_QML_929
                         case NUNCHUCKTYPE.ADD_JADE: return STR.STR_QML_1538
                         default: return ""
                         }

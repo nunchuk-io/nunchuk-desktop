@@ -5,7 +5,11 @@
 #include <QCursor>
 #include <QDir>
 #include <QDirIterator>
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QFutureWatcher>
 #include <QtConcurrent>
@@ -16,11 +20,13 @@
 #include "QWarningMessage.h"
 #include "Servers/Draco.h"
 #include "Chats/ClientController.h"
+#include "Chats/matrixifaces.h"
 #include "QEventProcessor.h"
 #include "QOutlog.h"
 
 namespace {
 const char *kPendingPromptKey = "guestMigration/pendingPromptAccount";
+const char *kDecryptingChainsKey = "guestMigration/decryptingChains";
 
 QString chainDirName(nunchuk::Chain chain)
 {
@@ -50,6 +56,26 @@ int countStorageIds(const QString &path)
         if (name.size() == 8) count++;
     }
     return count;
+}
+
+int guestChainEncryptionState(const QString &chainPath)
+{
+    static const QByteArray kPlainHeader("SQLite format 3");
+    const QStringList folders {QStringLiteral("wallets"), QStringLiteral("signers")};
+    for (const QString &folder : folders) {
+        QDir dir(QDir(chainPath).filePath(folder));
+        if (!dir.exists()) continue;
+        const QFileInfoList entries = dir.entryInfoList(QDir::Files | QDir::Hidden | QDir::NoDotAndDotDot);
+        for (const QFileInfo &info : entries) {
+            if (info.fileName().size() != 8) continue;
+            QFile file(info.absoluteFilePath());
+            if (!file.open(QIODevice::ReadOnly)) continue;
+            const QByteArray header = file.read(kPlainHeader.size());
+            if (header.size() < kPlainHeader.size()) continue;
+            return header == kPlainHeader ? 1 : 0;
+        }
+    }
+    return -1;
 }
 
 bool hasAnyFile(const QString &path)
@@ -105,6 +131,16 @@ bool QGuestMigration::isAccountReady() const
 
 bool QGuestMigration::guestEncrypted() const
 {
+    bool anyEncrypted = false;
+    bool anyPlain = false;
+    const QString base = guestBasePath();
+    for (nunchuk::Chain chain : guestChainsWithData()) {
+        const int state = guestChainEncryptionState(QDir(base).filePath(chainDirName(chain)));
+        if (state == 0) anyEncrypted = true;
+        else if (state == 1) anyPlain = true;
+    }
+    if (anyEncrypted) return true;
+    if (anyPlain) return false;
     return rootSettings()->value("enableDBEncryption", false).toBool();
 }
 
@@ -175,20 +211,51 @@ void QGuestMigration::markNewAccount(const QString &email)
     rootSettings()->setValue(kPendingPromptKey, email.toLower());
 }
 
-void QGuestMigration::markFederatedSignin()
-{
-    m_federatedCandidate = true;
-}
-
 void QGuestMigration::prepareAccountInstance(const QString &account)
 {
     m_instanceAccount = account.toLower();
-    if (!m_federatedCandidate) return;
-    m_federatedCandidate = false;
+}
+
+bool QGuestMigration::readInterruptedJournal(bool &keep, QString &hash) const
+{
     const QString base = guestBasePath();
-    if (account.isEmpty() || base.isEmpty()) return;
-    if (QFileInfo::exists(QDir(base).filePath(accountDirName(account)))) return;
-    markNewAccount(account);
+    if (base.isEmpty()) return false;
+    QFile file(QDir(base).filePath("migrate.json"));
+    if (!file.exists()) return false;
+    keep = false;
+    hash.clear();
+    if (file.open(QIODevice::ReadOnly)) {
+        const QJsonObject obj = QJsonDocument::fromJson(file.readAll()).object();
+        keep = obj.value("keep").toBool(false);
+        hash = obj.value("hash").toString();
+    }
+    return true;
+}
+
+bool QGuestMigration::blockForInterruptedMigration()
+{
+    if (m_interruptedConfirmed) return false;
+    bool keep = false;
+    QString hash;
+    if (!readInterruptedJournal(keep, hash)) return false;
+    QMetaObject::invokeMethod(this, [this, keep]() { emit interruptedMigrationFound(keep); }, Qt::QueuedConnection);
+    return true;
+}
+
+void QGuestMigration::resolveInterrupted(bool proceed)
+{
+    if (proceed) {
+        m_interruptedConfirmed = true;
+        return;
+    }
+    bool keep = false;
+    QString hash;
+    if (!readInterruptedJournal(keep, hash) || !keep) return;
+    const QString base = guestBasePath();
+    if (QRegularExpression("^[0-9a-f]{64}$").match(hash).hasMatch()) {
+        QDir(QDir(base).filePath(hash + ".migrating")).removeRecursively();
+    }
+    QFile::remove(QDir(base).filePath("migrate.json"));
 }
 
 void QGuestMigration::onAccountInstanceReady()
@@ -209,6 +276,36 @@ void QGuestMigration::onAccountInstanceReady()
             releasePrompt(false);
         }
     });
+}
+
+bool QGuestMigration::accountEncrypted() const
+{
+    return AppSetting::instance()->enableDBEncryption();
+}
+
+void QGuestMigration::recoverInterruptedDecryption()
+{
+    const QStringList chains = rootSettings()->value(kDecryptingChainsKey).toStringList();
+    if (chains.isEmpty()) return;
+    const QString base = guestBasePath();
+    if (base.isEmpty()) return;
+    int plain = 0;
+    int encrypted = 0;
+    for (const QString &name : chains) {
+        const int state = guestChainEncryptionState(QDir(base).filePath(name));
+        if (state == 1) plain++;
+        else if (state == 0) encrypted++;
+    }
+    if (plain > 0 && encrypted > 0) {
+        DBG_ERROR << "Guest databases are partially decrypted after an interrupted migration";
+        return;
+    }
+    if (plain > 0) {
+        DBG_WARN << "Guest databases were left decrypted after an interrupted migration, disabling Guest encryption flag";
+        rootSettings()->setValue("enableDBEncryption", false);
+    }
+    rootSettings()->remove(kDecryptingChainsKey);
+    rootSettings()->sync();
 }
 
 bool QGuestMigration::deferOnboarding()
@@ -236,6 +333,10 @@ void QGuestMigration::requestPrompt()
 {
     if (m_busy) return;
     refresh();
+    if (m_canMigrate && accountEncrypted()) {
+        emit migrateFinished(false, false, 0, 0, QStringLiteral("ACCOUNT_ENCRYPTED"), QString());
+        return;
+    }
     if (m_canMigrate) {
         m_promptActive = true;
         emit promptRequested(m_walletCount, m_keyCount);
@@ -248,15 +349,18 @@ void QGuestMigration::dismissPrompt()
     releasePrompt(false);
 }
 
-void QGuestMigration::restoreGuestPassphrase(const std::string &storage, const QList<nunchuk::Chain> &chains, const std::string &passphrase)
+bool QGuestMigration::restoreGuestPassphrase(const std::string &storage, const QList<nunchuk::Chain> &chains, const std::string &passphrase)
 {
+    bool ok = true;
     for (nunchuk::Chain chain : chains) {
         QWarningMessage msg;
         nunchukiface::instance()->SetStoragePassphrase(storage, "", chain, "", passphrase, msg);
         if ((int)EWARNING::WarningType::NONE_MSG != msg.type()) {
             DBG_ERROR << "Restore guest passphrase failed" << chainDirName(chain) << msg.code();
+            ok = false;
         }
     }
+    return ok;
 }
 
 QGuestMigration::Result QGuestMigration::runMigration(const std::string &storage, const std::string &account, bool keep,
@@ -269,7 +373,9 @@ QGuestMigration::Result QGuestMigration::runMigration(const std::string &storage
             QWarningMessage msg;
             nunchukiface::instance()->SetStoragePassphrase(storage, "", chain, passphrase, "", msg);
             if ((int)EWARNING::WarningType::NONE_MSG != msg.type()) {
-                restoreGuestPassphrase(storage, decrypted, passphrase);
+                if (!restoreGuestPassphrase(storage, decrypted, passphrase)) {
+                    result.restoreFailed = true;
+                }
                 result.code = msg.code();
                 result.message = msg.what();
                 result.invalidPassphrase = msg.code() == nunchuk::NunchukException::INVALID_PASSPHRASE;
@@ -287,7 +393,9 @@ QGuestMigration::Result QGuestMigration::runMigration(const std::string &storage
         result.message = migrateMsg.what();
     }
     if (encrypted && (keep || !result.success)) {
-        restoreGuestPassphrase(storage, decrypted, passphrase);
+        if (!restoreGuestPassphrase(storage, decrypted, passphrase)) {
+            result.restoreFailed = true;
+        }
     }
     return result;
 }
@@ -308,10 +416,19 @@ QString QGuestMigration::failReason(const Result &result)
 void QGuestMigration::migrate(bool keep, const QString &passphrase)
 {
     if (m_busy) return;
+    if (blockForInterruptedMigration()) {
+        releasePrompt(false);
+        return;
+    }
     m_promptActive = true;
     refresh();
     if (!m_canMigrate) {
         emit migrateFinished(false, keep, 0, 0, QStringLiteral("UNAVAILABLE"), QString());
+        releasePrompt(false);
+        return;
+    }
+    if (accountEncrypted()) {
+        emit migrateFinished(false, keep, 0, 0, QStringLiteral("ACCOUNT_ENCRYPTED"), QString());
         releasePrompt(false);
         return;
     }
@@ -334,26 +451,66 @@ void QGuestMigration::migrate(bool keep, const QString &passphrase)
     const int wallets = m_walletCount;
     const int keys = m_keyCount;
     const QList<nunchuk::Chain> chains = guestChainsWithData();
+    QList<nunchuk::Chain> decryptChains;
+    if (encrypted) {
+        const QString guestBase = guestBasePath();
+        for (nunchuk::Chain chain : chains) {
+            if (guestChainEncryptionState(QDir(guestBase).filePath(chainDirName(chain))) != 1) {
+                decryptChains.append(chain);
+            }
+        }
+    }
 
     setBusy(true);
+    if (encrypted) {
+        QStringList names;
+        for (nunchuk::Chain chain : decryptChains) {
+            names.append(chainDirName(chain));
+        }
+        rootSettings()->setValue(kDecryptingChainsKey, names);
+        rootSettings()->sync();
+    }
+    matrixifaces::instance()->resetMatrixInstance();
     nunchukiface::instance()->stopInstance(LOCAL_MODE);
     nunchukiface::instance()->stopInstance(ONLINE_MODE);
 
     auto watcher = new QFutureWatcher<Result>(this);
-    connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, keep, wallets, keys]() {
+    connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, keep, wallets, keys, encrypted, account]() {
         const Result result = watcher->result();
         watcher->deleteLater();
-        AppModel::instance()->makeInstanceForAccount(QVariant(), "");
+        if (encrypted && !result.restoreFailed) {
+            rootSettings()->remove(kDecryptingChainsKey);
+            rootSettings()->sync();
+        }
+        if (Draco::instance()->Uid().toStdString() != account) {
+            setBusy(false);
+            refresh();
+            emit migrateFinished(result.success, keep, wallets, keys, failReason(result), result.message);
+            releasePrompt(false);
+            return;
+        }
+        const bool instanceReady = AppModel::instance()->makeInstanceForAccount(QVariant(), "");
         setBusy(false);
         refresh();
+        if (!instanceReady) {
+            const QString reason = result.success ? QStringLiteral("RELOAD_FAILED") : failReason(result);
+            emit migrateFinished(result.success, keep, wallets, keys, reason, result.message);
+            releasePrompt(false);
+            return;
+        }
         if (result.invalidPassphrase) {
             emit passphraseInvalid(keep);
+            return;
+        }
+        if (result.success && m_canMigrate) {
+            emit migrateFinished(false, keep, wallets, keys, QStringLiteral("GENERIC"), QStringLiteral("Nothing was migrated."));
+            releasePrompt(false);
             return;
         }
         emit migrateFinished(result.success, keep, wallets, keys, failReason(result), result.message);
         releasePrompt(result.success);
     });
-    watcher->setFuture(QtConcurrent::run([storage, account, keep, encrypted, guestPass, chains]() {
-        return runMigration(storage, account, keep, encrypted, guestPass, chains);
+    watcher->setFuture(QtConcurrent::run([storage, account, keep, encrypted, guestPass, decryptChains]() {
+        return runMigration(storage, account, keep, encrypted, guestPass, decryptChains);
     }));
 }

@@ -1,3 +1,4 @@
+#include "core/common/AppCursor.h"
 #include "WhichTypeOfKeySelectionViewModel.h"
 #include "core/ui/UiServices.inc"
 #include "generated_qml_keys.hpp"
@@ -129,7 +130,7 @@ void WhichTypeOfKeySelectionViewModel::continueOffChain() {
     }
     GUARD_APP_MODEL()
     m_isSubmitting = true;
-    qApp->setOverrideCursor(Qt::WaitCursor);
+    qApp->setOverrideCursor(kBusyCursorShape);
     setwalletType(nunchuk::WalletType::MULTI_SIG);
     SupportedSignersInput input;
     input.wallet_type = walletType();

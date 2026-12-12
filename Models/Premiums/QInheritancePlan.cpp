@@ -156,6 +156,16 @@ bool QInheritancePlan::activationDateChanged() const {
     return m_planInfo.value("activation_date").toString().trimmed() != m_planInfoCurrent.value("activation_date").toString().trimmed();
 }
 
+double QInheritancePlan::activationTimeMillis() const {
+    if (activationDateChanged()) {
+        return static_cast<double>(activationSeconds(m_planInfo.value("activation_date").toString(), formatDateTime())) * 1000;
+    }
+    if (m_planInfoCurrent.contains("activation_time_milis") && !m_planInfoCurrent.value("activation_time_milis").isNull()) {
+        return m_planInfoCurrent.value("activation_time_milis").toDouble();
+    }
+    return 0;
+}
+
 QString QInheritancePlan::formatDateTime() const {
     if (auto walletInfo = walletInfoPtr()) {
         if (walletInfo->walletType() == (int)nunchuk::WalletType::MINISCRIPT) {

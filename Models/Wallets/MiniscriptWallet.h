@@ -167,6 +167,9 @@ public slots:
     void requestRemoveSigner(const QString group, const QString &key);
     void requestAddNewKey();
     void requestAddExistKey(const QString &xfp);
+    void armTopUpResume();
+    void cancelTopUpResume();
+    void resumeAddExistKeyAfterTopUp();
     void requestChangeWalletTypeToTaproot();
     virtual bool editBIP32Path(const QVariant &singleData, const QVariant &customData, const QString &path);
     QMap<QString, int> getKeyStrCount(const QJsonArray &scriptPaths, const QJsonArray &keyPaths);
@@ -211,6 +214,7 @@ private:
     QJsonArray m_keypaths {}; // Keypath information for the wallet, if applicable
     QMap<QString, QSingleSignerPtr> m_signersMiniscript {}; // <key, Signers>
     QString m_keySelected {}; // Selected key for operations
+    QString m_pendingTopUpXfp {};
     quint64 m_signerStructureGeneration {0}; // Invalidates requests after wallet/template changes
     QMap<QString, quint64> m_signerRequestGenerations; // Latest request per independent key group
     QMap<QString, quint64> m_editBIP32RequestGenerations; // Active edit request owning the loading state
