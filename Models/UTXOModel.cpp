@@ -750,6 +750,19 @@ bool UTXO::isChange() const
     return mUnspentOutputOrigin.is_change();
 }
 
+bool UTXO::isReusedAddress() const
+{
+    return m_isReusedAddress;
+}
+
+void UTXO::setIsReusedAddress(bool reused)
+{
+    if (m_isReusedAddress != reused) {
+        m_isReusedAddress = reused;
+        emit unspentOutputChanged();
+    }
+}
+
 bool UTXO::isLocked() const
 {
     return mUnspentOutputOrigin.is_locked();
@@ -1074,6 +1087,9 @@ QVariant QUTXOListModel::data(const QModelIndex &index, int role) const{
     case utxo_coin_is_change_role: {
         return m_data[index.row()]->isChange();
     }
+    case utxo_coin_is_reused_role: {
+        return m_data[index.row()]->isReusedAddress();
+    }
     case utxo_coin_timelockbase_role: {
         return m_data[index.row()]->timelockbase();
     }
@@ -1123,6 +1139,7 @@ QHash<int, QByteArray> QUTXOListModel::roleNames() const {
     roles[utxo_outgoing_label_role] = "utxo_outgoing_label";
     roles[utxo_outgoing_color_role] = "utxo_outgoing_color";
     roles[utxo_coin_is_change_role] = "utxo_coin_is_change";
+    roles[utxo_coin_is_reused_role] = "utxo_coin_is_reused";
     roles[utxo_coin_timelockbase_role]  = "utxo_coin_timelockbase";
     roles[utxo_coin_timelocklist_role]  = "utxo_coin_timelocklist";
     roles[utxo_coin_timelockCount_role] = "utxo_coin_timelockCount";
@@ -1142,6 +1159,66 @@ void QUTXOListModel::addUTXO(const nunchuk::UnspentOutput data )
     m_data.append(QUTXOPtr(new UTXO(m_wallet_id, data)));
     endResetModel();
     emit countChanged();
+}
+
+void QUTXOListModel::applyReusedAddresses(const QSet<QString> &addresses)
+{
+    if (m_data.isEmpty()) {
+        return;
+    }
+    for (int i = 0; i < m_data.count(); ++i) {
+        if (m_data[i]) {
+            m_data[i]->setIsReusedAddress(addresses.contains(m_data[i]->address()));
+        }
+    }
+    emit dataChanged(index(0), index(m_data.count() - 1), { utxo_coin_is_reused_role });
+}
+
+int QUTXOListModel::selectedAmong(const QStringList &outpoints) const
+{
+    int count = 0;
+    for (const auto &it : m_data) {
+        if (it && it->selected() && outpoints.contains(it->outpoint())) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+void QUTXOListModel::setSelectedAmong(const QStringList &outpoints, bool selected)
+{
+    bool changed = false;
+    for (int i = 0; i < m_data.count(); ++i) {
+        if (m_data[i] && outpoints.contains(m_data[i]->outpoint()) && m_data[i]->selected() != selected) {
+            m_data[i]->setSelected(selected);
+            emit dataChanged(index(i), index(i), { utxo_selected_role });
+            changed = true;
+        }
+    }
+    if (changed) {
+        emit selectedCountChanged();
+        emit amountChanged();
+    }
+}
+
+int QUTXOListModel::indexOfOutpoint(const QString &outpoint)
+{
+    for (int i = 0; i < m_data.count(); ++i) {
+        if (m_data[i] && m_data[i]->outpoint() == outpoint) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+UTXO* QUTXOListModel::coinByOutpoint(const QString &outpoint)
+{
+    for (const auto &it : m_data) {
+        if (it && it->outpoint() == outpoint) {
+            return it.data();
+        }
+    }
+    return nullptr;
 }
 
 QUTXOPtr QUTXOListModel::getUTXOByIndex(const int index)
@@ -1548,6 +1625,17 @@ qint64 QUTXOListModel::spendableSats()
 QString QUTXOListModel::spendableBTC()
 {
     return qUtils::QValueFromAmount(spendableSats());
+}
+
+bool QUTXOListModel::spendableVisible()
+{
+    qint64 total = 0;
+    foreach (QUTXOPtr it, m_data) {
+        if (it) {
+            total += it.data()->amountSats();
+        }
+    }
+    return spendableSats() != total;
 }
 
 QString QUTXOListModel::spendableCurency()

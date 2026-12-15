@@ -35,6 +35,24 @@ void CoinWallet::setIsViewCoinShow(bool newIsViewCoinShow)
     emit isViewCoinShowChanged();
 }
 
+bool CoinWallet::isViewReusedShow() const
+{
+    return m_isViewReusedShow;
+}
+
+void CoinWallet::setIsViewReusedShow(bool newIsViewReusedShow)
+{
+    if(m_isViewReusedShow == newIsViewReusedShow){
+        return;
+    }
+    m_isViewReusedShow = newIsViewReusedShow;
+    if (m_isViewReusedShow) {
+        RequestGetCoins();
+        utxoList()->selectAll(false);
+    }
+    emit isViewReusedShowChanged();
+}
+
 QString CoinWallet::coinFlow() const
 {
     return m_coinFlow;
@@ -803,12 +821,24 @@ bool CoinWallet::RequestCoinScreen(const QVariant &msg)
     }
     else if (type == "use-selected-coins-create-transaction") {
         DBG_INFO << "Customize coins";
+        const bool consolidateAll = maps.value("consolidate").toBool();
         timeoutHandler(1000,[=]{
             auto trans = AppModel::instance()->transactionInfoPtr();
             auto wallet = AppModel::instance()->walletInfoPtr();
             if (trans && wallet) {
+                if (consolidateAll && trans->manualCoins()) {
+                    auto destinations = AppModel::instance()->destinationListPtr();
+                    if (destinations) {
+                        const auto outputs = destinations->getOutputs();
+                        if (!outputs.isEmpty()) {
+                            const QString address = outputs.firstKey();
+                            destinations->clearAll();
+                            destinations->addDestination(address, trans->manualCoins()->amountSats());
+                        }
+                    }
+                }
                 QVariantMap draft_data;
-                draft_data["subtractFromFeeAmout"]  = trans->subtractFromFeeAmount();
+                draft_data["subtractFromFeeAmout"]  = consolidateAll ? true : trans->subtractFromFeeAmount();
                 draft_data["feeRate"]               = trans->feeRateSats() / 1000.0;
                 draft_data["manualFee"]             = true;
                 draft_data["manualOutput"]          = true;

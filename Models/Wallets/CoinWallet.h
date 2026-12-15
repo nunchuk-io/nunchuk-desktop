@@ -8,6 +8,7 @@ class CoinWallet : public ReplacedWallet
 {
     Q_OBJECT
     Q_PROPERTY(bool                 isViewCoinShow                  READ isViewCoinShow             WRITE setIsViewCoinShow     NOTIFY isViewCoinShowChanged)
+    Q_PROPERTY(bool                 isViewReusedShow                READ isViewReusedShow           WRITE setIsViewReusedShow   NOTIFY isViewReusedShowChanged)
     Q_PROPERTY(QString              coinFlow                        READ coinFlow                   WRITE setCoinFlow           NOTIFY coinFlowChanged)
     Q_PROPERTY(QUTXOListModel*      utxoList                        READ utxoList                                               NOTIFY utxoListChanged)
     Q_PROPERTY(UTXO*                utxoInfo                        READ utxoInfo                                               NOTIFY utxoInfoChanged)
@@ -26,6 +27,8 @@ public:
     ~CoinWallet() override = default;
     bool isViewCoinShow() const;
     void setIsViewCoinShow(bool newIsViewCoinShow);
+    bool isViewReusedShow() const;
+    void setIsViewReusedShow(bool newIsViewReusedShow);
 
     QString coinFlow() const;
     void setCoinFlow(const QString &newCoinFlow);
@@ -129,6 +132,7 @@ private:
 
 signals:
     void isViewCoinShowChanged();
+    void isViewReusedShowChanged();
     void coinFlowChanged();
     void utxoListChanged();
     void utxoInfoChanged();
@@ -152,6 +156,7 @@ private:
     QCoinTagsModelPtr m_coinTags;
     QCoinTagsModelPtr m_coinTagsFilter;
     bool m_isViewCoinShow {false};
+    bool m_isViewReusedShow {false};
     QString m_coinFlow {};
     QUTXOListModelPtr m_utxoFilterTag;
     QUTXOListModelPtr m_utxoFilterCollection;

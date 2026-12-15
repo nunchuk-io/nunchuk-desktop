@@ -222,6 +222,29 @@ public:
     std::vector<nunchuk::UnspentOutput> GetUnspentOutputs(const std::string& wallet_id,
                                                           QWarningMessage& msg);
 
+    std::map<std::string, std::pair<std::vector<nunchuk::UnspentOutput>, bool>>
+    GetReusedAddresses(const std::string& wallet_id, bool include_empty, QWarningMessage& msg);
+
+    std::vector<std::pair<nunchuk::SigningPath, nunchuk::Amount>>
+    EstimateConsolidateFeeForSigningPaths(const std::string& wallet_id,
+                                          nunchuk::Amount fee_rate,
+                                          bool seperate_address,
+                                          QWarningMessage& msg);
+
+    std::vector<nunchuk::Transaction> DraftConsolidateTransactions(const std::string& wallet_id,
+                                                                   nunchuk::Amount fee_rate,
+                                                                   bool seperate_address,
+                                                                   bool use_script_path,
+                                                                   const nunchuk::SigningPath& signing_path,
+                                                                   QWarningMessage& msg);
+
+    std::vector<nunchuk::Transaction> CreateConsolidateTransactions(const std::string& wallet_id,
+                                                                    nunchuk::Amount fee_rate,
+                                                                    bool seperate_address,
+                                                                    bool use_script_path,
+                                                                    const nunchuk::SigningPath& signing_path,
+                                                                    QWarningMessage& msg);
+
     nunchuk::Transaction CreateTransaction(const std::string& wallet_id,
                                            const std::map<std::string, nunchuk::Amount> outputs,
                                            const std::string& memo,

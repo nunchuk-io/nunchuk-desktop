@@ -1006,6 +1006,78 @@ std::vector<nunchuk::UnspentOutput> nunchukiface::GetUnspentOutputs(const std::s
     return ret;
 }
 
+std::map<std::string, std::pair<std::vector<nunchuk::UnspentOutput>, bool>> nunchukiface::GetReusedAddresses(const std::string &wallet_id, bool include_empty, QWarningMessage& msg)
+{
+    std::map<std::string, std::pair<std::vector<nunchuk::UnspentOutput>, bool>> ret;
+    try {
+        if(nunchuk_instance_[nunchukMode()]){
+            ret = nunchuk_instance_[nunchukMode()]->GetReusedAddresses(wallet_id, include_empty);
+        }
+    }
+    catch (const nunchuk::BaseException &ex) {
+        DBG_INFO << "exception nunchuk::BaseException" << ex.code() << ex.what();
+        msg.setWarningMessage(ex.code(), ex.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    catch (std::exception &e) {
+        DBG_INFO << "THROW EXCEPTION" << e.what(); msg.setWarningMessage(-1, e.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    return ret;
+}
+
+std::vector<std::pair<nunchuk::SigningPath, nunchuk::Amount>> nunchukiface::EstimateConsolidateFeeForSigningPaths(const std::string &wallet_id, nunchuk::Amount fee_rate, bool seperate_address, QWarningMessage& msg)
+{
+    std::vector<std::pair<nunchuk::SigningPath, nunchuk::Amount>> ret;
+    try {
+        if(nunchuk_instance_[nunchukMode()]){
+            ret = nunchuk_instance_[nunchukMode()]->EstimateConsolidateFeeForSigningPaths(wallet_id, fee_rate, seperate_address);
+        }
+    }
+    catch (const nunchuk::BaseException &ex) {
+        DBG_INFO << "exception nunchuk::BaseException" << ex.code() << ex.what();
+        msg.setWarningMessage(ex.code(), ex.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    catch (std::exception &e) {
+        DBG_INFO << "THROW EXCEPTION" << e.what(); msg.setWarningMessage(-1, e.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    return ret;
+}
+
+std::vector<nunchuk::Transaction> nunchukiface::DraftConsolidateTransactions(const std::string &wallet_id, nunchuk::Amount fee_rate, bool seperate_address, bool use_script_path, const nunchuk::SigningPath& signing_path, QWarningMessage& msg)
+{
+    std::vector<nunchuk::Transaction> ret;
+    try {
+        if(nunchuk_instance_[nunchukMode()]){
+            ret = nunchuk_instance_[nunchukMode()]->DraftConsolidateTransactions(wallet_id, fee_rate, seperate_address, use_script_path, signing_path);
+        }
+    }
+    catch (const nunchuk::BaseException &ex) {
+        DBG_INFO << "exception nunchuk::BaseException" << ex.code() << ex.what();
+        msg.setWarningMessage(ex.code(), ex.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    catch (std::exception &e) {
+        DBG_INFO << "THROW EXCEPTION" << e.what(); msg.setWarningMessage(-1, e.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    return ret;
+}
+
+std::vector<nunchuk::Transaction> nunchukiface::CreateConsolidateTransactions(const std::string &wallet_id, nunchuk::Amount fee_rate, bool seperate_address, bool use_script_path, const nunchuk::SigningPath& signing_path, QWarningMessage& msg)
+{
+    std::vector<nunchuk::Transaction> ret;
+    try {
+        if(nunchuk_instance_[nunchukMode()]){
+            ret = nunchuk_instance_[nunchukMode()]->CreateConsolidateTransactions(wallet_id, fee_rate, seperate_address, use_script_path, signing_path);
+        }
+    }
+    catch (const nunchuk::BaseException &ex) {
+        DBG_INFO << "exception nunchuk::BaseException" << ex.code() << ex.what();
+        msg.setWarningMessage(ex.code(), ex.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    catch (std::exception &e) {
+        DBG_INFO << "THROW EXCEPTION" << e.what(); msg.setWarningMessage(-1, e.what(), EWARNING::WarningType::EXCEPTION_MSG);
+    }
+    return ret;
+}
+
 nunchuk::Transaction nunchukiface::CreateTransaction(const std::string& wallet_id,
                                                      const std::map<std::string, nunchuk::Amount> outputs,
                                                      const std::string& memo,

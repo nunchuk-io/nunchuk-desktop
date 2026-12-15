@@ -136,6 +136,7 @@ class Draco : public QObject {
     bool assistedWalletUpdateTx(const QString &wallet_id, const QString &txid, const QString &memo);
     QJsonObject assistedWalletSignTx(const QString &wallet_id, const QString &transaction_id, const QString &psbt, const QString &memo);
     bool assistedWalletCancelTx(const QString &wallet_id, const QString &transaction_id);
+    bool assistedWalletBatchRandomizeBroadcast(const QString &wallet_id, const QStringList &txids, int days, QString &errormsg);
     QJsonObject assistedWalletGetTx(const QString &wallet_id, const QString &transaction_id);
     QJsonObject assistedWalletGetListTx(const QString &wallet_id);
     QJsonObject assistedWalletDeleteListTx(const QString &wallet_id, const int offset, const int limit);

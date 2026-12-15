@@ -497,6 +497,9 @@
         <file>Qml/Screens/OnlineMode/SCR_COIN_DETAILS_CONTROL.qml</file>
         <file>Qml/Components/customizes/QHomeViewCoinsWallet.qml</file>
         <file>Qml/Screens/OnlineMode/Coins/QWalletViewAllCoins.qml</file>
+        <file>Qml/Screens/OnlineMode/Coins/QReusedAddressBadge.qml</file>
+        <file>Qml/Screens/OnlineMode/Coins/QReusedAddresses.qml</file>
+        <file>Qml/Screens/OnlineMode/Coins/QMoveToSeparateAddresses.qml</file>
         <file>Qml/Components/customizes/Buttons/QCheckBox.qml</file>
         <file>Qml/Screens/OnlineMode/Coins/QSingleCoinDetailDelegate.qml</file>
         <file>Qml/Screens/OnlineMode/Coins/QCoinType.qml</file>

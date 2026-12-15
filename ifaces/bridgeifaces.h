@@ -21,6 +21,9 @@
 #ifndef BRIDGEINTERFACE_H
 #define BRIDGEINTERFACE_H
 
+#include <QHash>
+#include <QMutex>
+#include <QSet>
 #include <QObject>
 #include <QtConcurrent>
 #include <functional>
@@ -38,6 +41,7 @@
 #include "qUtils.h"
 #include "bridgeWallet.h"
 #include "bridgeTransaction.h"
+#include "features/wallets/usecases/ReusedAddressGroup.h"
 
 using namespace std;
 #define MAX_UNUSED_ADDR 20
@@ -593,6 +597,31 @@ QTransactionListModelPtr nunchukGetTransactionHistory(const QString& wallet_id, 
 std::vector<nunchuk::Transaction> nunchukGetOriginTransactionHistory(const QString& wallet_id, int count = 1000, int skip = 0);
 
 QUTXOListModelPtr nunchukGetUnspentOutputs(const QString& wallet_id);
+
+QList<features::wallets::usecases::ReusedAddressGroup> nunchukGetReusedAddresses(const QString& wallet_id,
+                                                                                bool include_empty,
+                                                                                QWarningMessage& msg);
+
+void setReusedAddressCache(const QString &wallet_id, const QSet<QString> &addresses);
+QSet<QString> reusedAddressCache(const QString &wallet_id);
+std::vector<std::pair<nunchuk::SigningPath, nunchuk::Amount>> nunchukEstimateConsolidateFeeForSigningPaths(const QString& wallet_id,
+                                                                                                          qint64 fee_rate,
+                                                                                                          bool seperate_address,
+                                                                                                          QWarningMessage& msg);
+
+QList<QTransactionPtr> nunchukDraftConsolidateTransactions(const QString& wallet_id,
+                                                           qint64 fee_rate,
+                                                           bool seperate_address,
+                                                           bool use_script_path,
+                                                           const nunchuk::SigningPath& signing_path,
+                                                           QWarningMessage& msg);
+
+QList<QTransactionPtr> nunchukCreateConsolidateTransactions(const QString& wallet_id,
+                                                            qint64 fee_rate,
+                                                            bool seperate_address,
+                                                            bool use_script_path,
+                                                            const nunchuk::SigningPath& signing_path,
+                                                            QWarningMessage& msg);
 
 QUTXOListModelPtr nunchukLockedGetUnspentOutputs(const QString& wallet_id);
 

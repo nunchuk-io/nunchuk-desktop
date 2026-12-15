@@ -98,6 +98,7 @@ void EVT_HOME_WALLET_SELECTED_HANDLER(QVariant msg) {
         }
         if (auto w = AppModel::instance()->walletInfo()) {
             w->setIsViewCoinShow(false);
+            w->setIsViewReusedShow(false);
             if (w->isSandboxWallet()) {
                 w->GetReplaceGroups();
             }

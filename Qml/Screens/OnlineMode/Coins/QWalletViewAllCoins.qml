@@ -211,7 +211,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             implicitHeight: spendableCoin.height + 8
                             implicitWidth: spendableCoin.width + 16
-                            visible: !isSearching
+                            visible: !isSearching && walletInfo.utxoList.spendableVisible
                             QLato {
                                 id: spendableCoin
                                 text: "Spendable now: " + walletInfo.utxoList.spendableDisplay + " " + RoomWalletData.unitValue
@@ -414,6 +414,7 @@ Rectangle {
                         isLocked: utxo_coin_is_locked
                         isScheduled: utxo_coin_is_scheduled
                         isChange: utxo_coin_is_change
+                        isReused: utxo_coin_is_reused
                         visible: utxo_coin_visible
                         outgoing_label: utxo_outgoing_label
                         outgoing_color: utxo_outgoing_color

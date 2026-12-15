@@ -1490,6 +1490,39 @@ bool Byzantine::CreateTransaction(const QString &group_id, const QString &wallet
     return false;
 }
 
+bool Byzantine::RandomizeBroadcastTransactions(const QString &group_id, const QString &wallet_id, const QStringList &txids, int days, QJsonObject &output, QString &errormsg)
+{
+    if (group_id.isEmpty() || txids.isEmpty()) return false;
+    int     reply_code = -1;
+    QString reply_msg  = "";
+    QString cmd = commands[Group::CMD_IDX::GROUP_WALLETS_BATCH_RANDOMIZE_BROADCAST_TX];
+    cmd.replace("{group_id}", group_id);
+    cmd.replace("{wallet_id_or_local_id}", wallet_id);
+
+    QJsonArray ids;
+    for (const auto &id : txids) {
+        ids.append(id);
+    }
+    QJsonObject data;
+    data["transaction_ids"] = ids;
+    data["days"] = qBound(1, days, 7);
+
+    QJsonObject jsonObj = m_rest->postSync(cmd, data, reply_code, reply_msg);
+    if (reply_code == DRACO_CODE::SUCCESSFULL) {
+        QJsonObject errorObj = jsonObj["error"].toObject();
+        int response_code = errorObj["code"].toInt();
+        QString response_msg = errorObj["message"].toString();
+        if (response_code == DRACO_CODE::RESPONSE_OK) {
+            output = jsonObj["data"].toObject();
+            return true;
+        }
+        errormsg = response_msg;
+        return false;
+    }
+    errormsg = reply_msg;
+    return false;
+}
+
 bool Byzantine::requestSignature(const QString &group_id, const QString &wallet_id, const QString &txid, const QString &membership_id, QJsonObject &output, QString &errormsg)
 {
     if (group_id.isEmpty()) return false;

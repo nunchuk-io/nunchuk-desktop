@@ -108,6 +108,7 @@ public:
     bool RbfTransaction(const QString &group_id, const QString &wallet_id, const QString &txid, const QString &psbt, QJsonObject& output, QString &errormsg);
     bool SignTransaction(const QString &group_id, const QString &wallet_id, const QString &txid, const QString &psbt, const QString &note, QJsonObject& output, QString &errormsg);
     bool CreateTransaction(const QString &group_id, const QString &wallet_id, const QString &psbt, const QString &note, QJsonObject& output, QString &errormsg);
+    bool RandomizeBroadcastTransactions(const QString &group_id, const QString &wallet_id, const QStringList &txids, int days, QJsonObject& output, QString &errormsg);
     bool requestSignature(const QString &group_id, const QString &wallet_id, const QString &txid, const QString &membership_id, QJsonObject& output, QString &errormsg);
 
     // Server keys

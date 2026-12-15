@@ -261,6 +261,20 @@ QOnScreenContentTypeA {
                         action: function(){ QMLHandle.sendEvent(EVT.EVT_WALLET_INFO_CHANGE_ADDRESS_REQUEST); }
                     },
                     {
+                        visible: myRole !== "FACILITATOR_ADMIN" && !walletInfo.walletEscrow && walletInfo.walletAddressType !== NUNCHUCKTYPE.TAPROOT,
+                        label: STR.STR_QML_2634,
+                        icon: "qrc:/Images/Images/warning-dark.svg",
+                        iconRight: "",
+                        color: "#031F2B",
+                        enable: myRole !== "FACILITATOR_ADMIN",
+                        subMenu: null,
+                        action: function(){
+                            closeTo(NUNCHUCKTYPE.CURRENT_TAB)
+                            ReusedAddressViewModel.refresh(walletInfo.walletId)
+                            walletInfo.isViewReusedShow = true
+                        }
+                    },
+                    {
                         visible: true,
                         label: STR.STR_QML_686,
                         icon: "qrc:/Images/Images/cached_24px.png",

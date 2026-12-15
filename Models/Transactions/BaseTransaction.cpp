@@ -609,6 +609,7 @@ void BaseTransaction::createFilteringCoinInCoinSelection() {
                 m_manualCoins->addUTXO(it);
             }
         }
+        m_manualCoins->applyReusedAddresses(bridge::reusedAddressCache(m_walletId));
     }
     if (auto inputs = inputCoins()) {
         for (auto input : inputs->fullList()) {

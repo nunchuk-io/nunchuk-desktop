@@ -26,6 +26,7 @@ import EWARNING 1.0
 import NUNCHUCKTYPE 1.0
 import QRCodeItem 1.0
 import DataPool 1.0
+import Features.Wallets.ViewModels 1.0
 import "../../../Components/origins"
 import "../../../Components/customizes"
 import "../../../Components/customizes/Chats"
@@ -205,7 +206,8 @@ QOnScreenContent {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: STR.STR_QML_226
                             tooltip: STR.STR_QML_227
-                            checked: transactionInfo.subtractFromFeeAmount
+                            checked: ReusedAddressViewModel.moveActive || transactionInfo.subtractFromFeeAmount
+                            enabled: !ReusedAddressViewModel.moveActive
                             rightOfParent: true
                             pointerPositionIndex: 6
                             pointerPositionRatio: 10

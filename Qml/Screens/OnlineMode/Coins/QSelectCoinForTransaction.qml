@@ -24,6 +24,7 @@ import HMIEVENTS 1.0
 import EWARNING 1.0
 import NUNCHUCKTYPE 1.0
 import DataPool 1.0
+import Features.Wallets.ViewModels 1.0
 import "../../../Components/origins"
 import "../../../Components/customizes"
 import "../../../Components/customizes/Chats"
@@ -45,6 +46,68 @@ QOnScreenContentTypeA {
                                             discardManualCoins: true
                                         })
     property var transactionInfo: AppModel.transactionInfo
+    property bool reuseMode: ReusedAddressViewModel.moveActive
+    property var manual: transactionInfo.manualCoins
+    property var reusedGroups: ReusedAddressViewModel.groups
+    property int selectionRevision: manual ? manual.selectedCount : 0
+    property bool reuseInitDone: false
+
+    function existingOutpoints(outpoints) {
+        var ret = []
+        if (!manual) {
+            return ret
+        }
+        for (var i = 0; i < outpoints.length; i++) {
+            if (manual.coinByOutpoint(outpoints[i]) !== null) {
+                ret.push(outpoints[i])
+            }
+        }
+        return ret
+    }
+    function allReusedOutpoints() {
+        var ret = []
+        for (var i = 0; i < reusedGroups.length; i++) {
+            ret = ret.concat(existingOutpoints(reusedGroups[i].outpoints))
+        }
+        return ret
+    }
+    function selectedIn(outpoints) {
+        var rev = selectionRevision
+        return manual ? manual.selectedAmong(outpoints) : 0
+    }
+    function stateOf(outpoints) {
+        var total = outpoints.length
+        var sel = selectedIn(outpoints)
+        if (total === 0 || sel === 0) {
+            return 0
+        }
+        return sel === total ? 2 : 1
+    }
+    function toggleOutpoints(outpoints) {
+        if (!manual) {
+            return
+        }
+        isEnabled = true
+        manual.setSelectedAmong(outpoints, stateOf(outpoints) !== 2)
+    }
+    function initReuseSelection() {
+        if (!reuseMode || reuseInitDone || !manual) {
+            return
+        }
+        reuseInitDone = true
+        var all = allReusedOutpoints()
+        manual.setSelectedAmong(all, false)
+        var inputs = transactionInfo.inputCoins
+        var current = []
+        for (var i = 0; i < all.length; i++) {
+            if (inputs && inputs.coinByOutpoint(all[i]) !== null) {
+                current.push(all[i])
+            }
+        }
+        manual.setSelectedAmong(current, true)
+    }
+    onManualChanged: initReuseSelection()
+    Component.onCompleted: initReuseSelection()
     extraTop: Item {
         id: header
         width: popupWidth
@@ -59,6 +122,7 @@ QOnScreenContentTypeA {
             }
             QSearchingBoxTwo {
                 id: _search
+                visible: !reuseMode
                 width: 622
                 onFilterTextChanged: function(text) {
                     var input = {
@@ -70,6 +134,7 @@ QOnScreenContentTypeA {
             }
             QIconButton {
                 id: _filter
+                visible: !reuseMode
                 anchors.verticalCenter: parent.verticalCenter
                 width: 24
                 height: 24
@@ -118,11 +183,15 @@ QOnScreenContentTypeA {
                     anchors.verticalCenter: parent.verticalCenter
                     QCheckBox {
                         id: selectAllBox
-                        checked: transactionInfo.manualCoins ? transactionInfo.manualCoins.isChecked : false
-                        partiallyChecked: transactionInfo.manualCoins ? transactionInfo.manualCoins.isPartiallyChecked : false
+                        checked: reuseMode ? stateOf(allReusedOutpoints()) === 2 : (transactionInfo.manualCoins ? transactionInfo.manualCoins.isChecked : false)
+                        partiallyChecked: reuseMode ? stateOf(allReusedOutpoints()) === 1 : (transactionInfo.manualCoins ? transactionInfo.manualCoins.isPartiallyChecked : false)
                         anchors.verticalCenter: parent.verticalCenter
                         onCheckboxClicked: {
                             if (!transactionInfo.manualCoins) {
+                                return
+                            }
+                            if (reuseMode) {
+                                toggleOutpoints(allReusedOutpoints())
                                 return
                             }
                             isEnabled = true
@@ -188,7 +257,96 @@ QOnScreenContentTypeA {
                 }
             }
             QListView {
+                id: _reusedListView
+                visible: reuseMode
+                anchors {
+                    left: parent.left
+                    leftMargin: -24
+                }
+                width: popupWidth - 24
+                height: 456 - 24 + 32
+                clip: true
+                model: reuseMode ? reusedGroups : []
+                interactive: true
+                ScrollBar.vertical: QScrollBar { }
+                delegate: Column {
+                    id: _reusedGroup
+                    width: _reusedListView.width - 8
+                    property var group: modelData
+                    property var outpoints: existingOutpoints(group.outpoints)
+                    visible: outpoints.length > 0
+                    height: visible ? implicitHeight : 0
+                    Rectangle {
+                        width: parent.width
+                        height: 40
+                        color: "#EAEAEA"
+                        Row {
+                            anchors {
+                                left: parent.left
+                                leftMargin: 24
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 12
+                            QCheckBox {
+                                anchors.verticalCenter: parent.verticalCenter
+                                checked: stateOf(_reusedGroup.outpoints) === 2
+                                partiallyChecked: stateOf(_reusedGroup.outpoints) === 1
+                                onCheckboxClicked: toggleOutpoints(_reusedGroup.outpoints)
+                            }
+                            QLato {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: group.address.length > 14 ? group.address.substring(0, 6) + "..." + group.address.slice(-4) : group.address
+                                font.pixelSize: 16
+                                font.weight: Font.Medium
+                            }
+                        }
+                        QLato {
+                            anchors {
+                                right: parent.right
+                                rightMargin: 24
+                                verticalCenter: parent.verticalCenter
+                            }
+                            text: group.hasSpent ? STR.STR_QML_2626 : STR.STR_QML_2627
+                            font.pixelSize: 14
+                        }
+                    }
+                    Repeater {
+                        model: _reusedGroup.outpoints
+                        delegate: Loader {
+                            id: _selLoader
+                            property string outpoint: modelData
+                            property var coin: manual ? manual.coinByOutpoint(modelData) : null
+                            width: _reusedGroup.width
+                            height: item ? item.height : 0
+                            active: coin !== null
+                            sourceComponent: Component {
+                                QSingleCoinDetailDelegate {
+                                    width: _reusedGroup.width
+                                    amount: coin.amount
+                                    currency: RoomWalletData.unitValue
+                                    amount_currency: coin.amountCurrency
+                                    blocktime: coin.blocktimeDisplay
+                                    coin_tags: coin.coinTags
+                                    coin_note: coin.memo
+                                    checked: coin.selected
+                                    isLocked: coin.isLocked
+                                    isChange: coin.isChange
+                                    isReused: coin.isReusedAddress
+                                    allowRightClick: false
+                                    coin_timelocklist: coin.timelocklist
+                                    coin_timelockbase: coin.timelockbase
+                                    coin_timelockCount: coin.timelockCount
+                                    coin_timelocked: coin.timeLocked
+                                    onCoinViewCheck: toggleOutpoints([_selLoader.outpoint])
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            QListView {
                 id: _listView
+                visible: !reuseMode
                 anchors {
                     left: parent.left
                     leftMargin: -24
@@ -211,6 +369,7 @@ QOnScreenContentTypeA {
                     isLocked: utxo_coin_is_locked
                     isScheduled: utxo_coin_is_scheduled
                     isChange: utxo_coin_is_change
+                    isReused: utxo_coin_is_reused
                     visible: isFilter ? utxo_selected : utxo_coin_visible
                     outgoing_label: utxo_outgoing_label
                     outgoing_color: utxo_outgoing_color
@@ -244,14 +403,16 @@ QOnScreenContentTypeA {
                     _confirm.action = function(){
                         walletInfo.requestSyncSelectCoinForMakeTransaction({type:"request-unlock-coins-selected-for-transaction"})
                         var input = {
-                            type: "use-selected-coins-create-transaction"
+                            type: "use-selected-coins-create-transaction",
+                            consolidate: reuseMode
                         }
                         QMLHandle.sendEvent(EVT.EVT_COIN_DETAILS_CONTROL_ENTER, input)
                     }
                     _confirm.open()
                 } else {
                     var input = {
-                        type: "use-selected-coins-create-transaction"
+                        type: "use-selected-coins-create-transaction",
+                            consolidate: reuseMode
                     }
                     QMLHandle.sendEvent(EVT.EVT_COIN_DETAILS_CONTROL_ENTER, input)
                 }

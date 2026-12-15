@@ -26,6 +26,7 @@ import QRCodeItem 1.0
 import Qt.labs.platform 1.1
 import DataPool 1.0
 import Features.Home.ViewModels 1.0
+import Features.Wallets.ViewModels 1.0
 import "../../Components/customizes"
 import "../../Components/origins"
 import "../../Components/customizes/Texts"
@@ -75,6 +76,20 @@ Item {
     // It's rendered once in SCR_HOME.qml, above whichever Home state is
     // currently loaded (this wallet view, or the no-key/no-wallet welcome
     // screens), so it stays visible regardless of wallet state.
+    Component.onCompleted: ReusedAddressViewModel.refresh(walletInfo.walletId)
+    Connections {
+        target: AppModel
+        function onWalletInfoChanged() {
+            ReusedAddressViewModel.refresh((AppModel.walletInfo ? AppModel.walletInfo.walletId : ""))
+        }
+    }
+    Connections {
+        target: walletInfo
+        function onUtxoListChanged() {
+            ReusedAddressViewModel.refresh(walletInfo.walletId)
+        }
+    }
+
     Flickable {
         id: bannersFlickable
         anchors {
@@ -334,6 +349,16 @@ Item {
                         }
                     }
                 }
+            }
+        }
+        QWalletWarningInfo {
+            visible: ReusedAddressViewModel.bannerVisible && !forceClose && !walletIsReplaced && !walletIsLocked
+                     && myRole !== "FACILITATOR_ADMIN" && myRole !== "OBSERVER"
+            width: _item.width
+            height: 80
+            content: QSTR.STR_QML_2622
+            onHyperlinkClicked: {
+                walletInfo.isViewReusedShow = true
             }
         }
         }   // end topBanners

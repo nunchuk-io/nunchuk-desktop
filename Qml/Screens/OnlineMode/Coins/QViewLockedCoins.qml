@@ -105,6 +105,7 @@ QOnScreenContentTypeB {
                     isLocked: utxo_coin_is_locked
                     isScheduled: utxo_coin_is_scheduled
                     isChange: utxo_coin_is_change
+                    isReused: utxo_coin_is_reused
                     visible: utxo_coin_is_locked
                     outgoing_label: utxo_outgoing_label
                     outgoing_color: utxo_outgoing_color

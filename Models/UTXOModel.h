@@ -23,6 +23,7 @@
 
 #include <QObject>
 #include <QAbstractListModel>
+#include <QSet>
 #include <QSortFilterProxyModel>
 #include "QOutlog.h"
 #include "nunchuk.h"
@@ -181,6 +182,7 @@ class UTXO  : public QObject{
     Q_PROPERTY(int                      status                          READ status                                         NOTIFY unspentOutputChanged)
     Q_PROPERTY(bool                     isChange                        READ isChange                                       NOTIFY unspentOutputChanged)
     Q_PROPERTY(bool                     isLocked                        READ isLocked                                       NOTIFY unspentOutputChanged)
+    Q_PROPERTY(bool                     isReusedAddress                 READ isReusedAddress                                NOTIFY unspentOutputChanged)
     Q_PROPERTY(QString                  blocktimeDisplay                READ blocktimeDisplayTwo                            NOTIFY unspentOutputChanged)
     Q_PROPERTY(QString                  scheduleTimeDisplay             READ scheduleTimeDisplay                            NOTIFY unspentOutputChanged)
     Q_PROPERTY(bool                     selected                        READ selected                   WRITE setSelected   NOTIFY selectedChanged)
@@ -239,6 +241,9 @@ public:
     bool isLocked() const;
     void setIsLocked(bool locked);
 
+    bool isReusedAddress() const;
+    void setIsReusedAddress(bool reused);
+
     QList<int /*id*/> const getTags() const;
     void setTags(const QList<int /*id*/> &tags);
 
@@ -294,6 +299,7 @@ private:
     QTransactionPtr m_trans;
     QString m_wallet_id;
     bool    m_timeLocked {false};
+    bool    m_isReusedAddress {false};
 
 
 signals:
@@ -329,6 +335,7 @@ class QUTXOListModel : public QAbstractListModel
     Q_PROPERTY(qint64    spendableSats          READ spendableSats              WRITE setSpendableSats     NOTIFY spendableChanged)
     Q_PROPERTY(QString   spendableBTC           READ spendableBTC                                          NOTIFY spendableChanged)
     Q_PROPERTY(QString   spendableCurency       READ spendableCurency                                      NOTIFY spendableChanged)
+    Q_PROPERTY(bool      spendableVisible       READ spendableVisible                                      NOTIFY spendableChanged)
 
 public:
     QUTXOListModel(QString wallet_id);
@@ -339,6 +346,11 @@ public:
     QHash<int,QByteArray> roleNames() const;
     void setWalletId(const QString &wallet_id);
     void addUTXO(const nunchuk::UnspentOutput data);
+    void applyReusedAddresses(const QSet<QString> &addresses);
+    Q_INVOKABLE UTXO* coinByOutpoint(const QString &outpoint);
+    Q_INVOKABLE int indexOfOutpoint(const QString &outpoint);
+    Q_INVOKABLE int selectedAmong(const QStringList &outpoints) const;
+    Q_INVOKABLE void setSelectedAmong(const QStringList &outpoints, bool selected);
     QUTXOPtr getUTXOByIndex(const int index);
     QUTXOPtr getUTXOByTxid(const QString &txid);
     void updateSelected(const QString &txid, const int vout);
@@ -382,6 +394,7 @@ public:
         utxo_coin_timelocklist_role,
         utxo_coin_timelockCount_role,
         utxo_coin_timeLocked_role,
+        utxo_coin_is_reused_role,
     };
 
     qint64 amountSats();
@@ -400,6 +413,7 @@ public:
     qint64  spendableSats();
     QString spendableBTC();
     QString spendableCurency();
+    bool    spendableVisible();
     void setSpendableSats(qint64 sats);
     QVariantMap timelockInfo();
 

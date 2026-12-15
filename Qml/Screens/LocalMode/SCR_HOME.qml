@@ -34,6 +34,7 @@ import "../../Components/customizes/Buttons"
 import "../../Components/customizes/Chats"
 import "../../Components/customizes/Popups"
 import "../../Components/customizes/Wallets"
+import "../OnlineMode/Coins"
 import "../../../localization/STR_QML.js" as STR
 
 QScreen {
@@ -98,6 +99,13 @@ QScreen {
     Component {
         id: viewCoinsWallet
         QHomeViewCoinsWallet {
+            anchors.fill: parent
+        }
+    }
+
+    Component {
+        id: viewReusedAddresses
+        QReusedAddresses {
             anchors.fill: parent
         }
     }
@@ -236,11 +244,15 @@ QScreen {
                     var isShowDashBoard = dashboard ? dashboard.isShowDashBoard : false
                     var wallet = AppModel.walletInfo
                     var isViewCoinsWallet = wallet ? wallet.isViewCoinShow : false
+                    var isViewReusedWallet = wallet ? wallet.isViewReusedShow : false
                     if (walletmanagerlst.isPendingGroupFocused) {
                         return pendingGroupWallet
                     }
                     else if (isViewCoinsWallet) {
                         return viewCoinsWallet
+                    }
+                    else if (isViewReusedWallet) {
+                        return viewReusedAddresses
                     }
                     else if (isShowDashBoard) {
                         return pendingWallet

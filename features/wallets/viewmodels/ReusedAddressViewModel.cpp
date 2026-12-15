@@ -1,0 +1,466 @@
+#include "ReusedAddressViewModel.h"
+#include "Models/AppModel.h"
+#include "Models/AppSetting.h"
+#include "Models/WalletModel.h"
+#include "Models/UTXOModel.h"
+#include <QSet>
+#include <QtConcurrent>
+#include "ifaces/bridgeifaces.h"
+#include "ifaces/nunchuckiface.h"
+#include "ifaces/Servers/Byzantine.h"
+#include "ifaces/Servers/Draco.h"
+#include "features/transactions/usecases/CreateTransactionUseCase.h"
+#include <algorithm>
+#include "core/utils/StringUtils.h"
+#include "qUtils.h"
+#include <QLocale>
+#include <QVariantMap>
+
+namespace features::wallets::viewmodels {
+using namespace features::wallets::usecases;
+
+ReusedAddressViewModel::ReusedAddressViewModel(QObject *parent) : QObject(parent) {}
+
+QString ReusedAddressViewModel::walletId() const {
+    return m_walletId;
+}
+
+QVariantList ReusedAddressViewModel::groups() const {
+    QVariantList list;
+    for (const auto &group : m_groups) {
+        QVariantList coins;
+        QStringList outpoints;
+        for (const auto &coin : group.coins) {
+            QVariantMap item;
+            const QString outpoint = QString("%1:%2").arg(QString::fromStdString(coin.get_txid())).arg(coin.get_vout());
+            item["outpoint"] = outpoint;
+            item["txid"] = QString::fromStdString(coin.get_txid());
+            item["vout"] = coin.get_vout();
+            item["amountSats"] = static_cast<qint64>(coin.get_amount());
+            item["isChange"] = coin.is_change();
+            item["isLocked"] = coin.is_locked();
+            coins.append(item);
+            outpoints.append(outpoint);
+        }
+        QVariantMap map;
+        map["address"] = group.address;
+        map["hasSpent"] = group.hasSpent;
+        map["totalSats"] = group.totalSats;
+        map["totalDisplay"] = displayAmount(group.totalSats);
+        map["coins"] = coins;
+        map["outpoints"] = outpoints;
+        list.append(map);
+    }
+    return list;
+}
+
+int ReusedAddressViewModel::addressCount() const {
+    return m_groups.size();
+}
+
+qint64 ReusedAddressViewModel::totalSats() const {
+    qint64 total = 0;
+    for (const auto &group : m_groups) {
+        total += group.totalSats;
+    }
+    return total;
+}
+
+QString ReusedAddressViewModel::totalDisplay() const {
+    return displayAmount(totalSats());
+}
+
+bool ReusedAddressViewModel::loading() const {
+    return m_loading;
+}
+
+bool ReusedAddressViewModel::bannerVisible() const {
+    return !m_dismissed && !m_groups.isEmpty();
+}
+
+bool ReusedAddressViewModel::hasLockedCoins() const {
+    for (const auto &group : m_groups) {
+        for (const auto &coin : group.coins) {
+            if (coin.is_locked()) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool ReusedAddressViewModel::moveActive() const {
+    return m_moveActive;
+}
+
+void ReusedAddressViewModel::setMoveActive(bool active) {
+    if (m_moveActive == active) {
+        return;
+    }
+    m_moveActive = active;
+    emit moveActiveChanged();
+}
+
+void ReusedAddressViewModel::selectAllReusedCoins() {
+    auto wallet = AppModel::instance()->walletInfoPtr();
+    if (!wallet || !wallet->utxoList()) {
+        return;
+    }
+    QStringList outpoints;
+    for (const auto &group : m_groups) {
+        for (const auto &coin : group.coins) {
+            outpoints.append(QString("%1:%2").arg(QString::fromStdString(coin.get_txid())).arg(coin.get_vout()));
+        }
+    }
+    auto list = wallet->utxoList();
+    list->selectAll(false);
+    list->setSelectedAmong(outpoints, true);
+}
+
+QString ReusedAddressViewModel::dismissKey(const QString &walletId) {
+    return QString("reused_address_dismissed_%1").arg(walletId);
+}
+
+bool ReusedAddressViewModel::isDismissed(const QString &walletId) const {
+    return AppSetting::instance()->value(dismissKey(walletId), false).toBool();
+}
+
+QString ReusedAddressViewModel::displayAmount(qint64 sats) const {
+    if (static_cast<int>(AppSetting::Unit::SATOSHI) == AppSetting::instance()->unit()) {
+        return QLocale(QLocale::English).toString(sats);
+    }
+    return qUtils::QValueFromAmount(sats);
+}
+
+void ReusedAddressViewModel::dismiss(const QString &walletId) {
+    if (walletId.isEmpty()) {
+        return;
+    }
+    AppSetting::instance()->setValue(dismissKey(walletId), true);
+    if (walletId == m_walletId) {
+        m_dismissed = true;
+        emit changed();
+    }
+}
+
+void ReusedAddressViewModel::refresh(const QString &walletId) {
+    if (walletId.isEmpty()) {
+        return;
+    }
+    if (walletId != m_walletId) {
+        m_walletId = walletId;
+        m_groups.clear();
+    }
+    m_dismissed = isDismissed(walletId);
+    if (m_refreshRunning) {
+        m_refreshQueued = true;
+        return;
+    }
+
+    bool escrow = false;
+    auto appModel = AppModel::instance();
+    if (appModel && appModel->walletListPtr()) {
+        auto wallet = appModel->walletListPtr()->getWalletById(walletId);
+        if (wallet) {
+            escrow = wallet->walletEscrow();
+        }
+    }
+
+    GetReusedAddressesInput input;
+    input.walletId = walletId;
+    input.includeEmpty = false;
+    input.isEscrow = escrow;
+
+    m_refreshRunning = true;
+    m_loading = true;
+    emit changed();
+    m_useCase.executeAsync(input, [this, walletId](const core::usecase::Result<GetReusedAddressesOutput> &result) {
+        m_refreshRunning = false;
+        if (walletId == m_walletId) {
+            m_loading = false;
+            QSet<QString> badgeAddresses;
+            if (result.isSuccess()) {
+                m_groups = result.value().groups;
+                for (const auto &address : result.value().addresses) {
+                    badgeAddresses.insert(address);
+                }
+            } else {
+                m_groups.clear();
+            }
+            bridge::setReusedAddressCache(walletId, badgeAddresses);
+            auto wallet = AppModel::instance()->walletInfoPtr();
+            if (wallet && wallet->walletId() == walletId && wallet->utxoList()) {
+                wallet->utxoList()->applyReusedAddresses(badgeAddresses);
+            }
+            emit changed();
+        }
+        if (m_refreshQueued) {
+            m_refreshQueued = false;
+            refresh(m_walletId);
+        }
+    });
+}
+
+QSet<QString> ReusedAddressViewModel::allowedOutpoints() const {
+    QSet<QString> allowed;
+    for (const auto &group : m_groups) {
+        for (const auto &coin : group.coins) {
+            allowed.insert(QString("%1:%2").arg(QString::fromStdString(coin.get_txid())).arg(coin.get_vout()));
+        }
+    }
+    return allowed;
+}
+
+int ReusedAddressViewModel::separateTxCount() const {
+    return static_cast<int>(m_separateDrafts.size());
+}
+
+QString ReusedAddressViewModel::separateTotalFeeDisplay() const {
+    qint64 fee = 0;
+    for (const auto &tx : m_separateDrafts) {
+        fee += tx.get_fee();
+    }
+    return displayAmount(fee);
+}
+
+QVariantList ReusedAddressViewModel::separateDrafts() const {
+    QVariantList list;
+    for (const auto &tx : m_separateDrafts) {
+        QVariantMap map;
+        const auto &outputs = tx.get_outputs();
+        qint64 amount = 0;
+        QString address;
+        for (const auto &out : outputs) {
+            address = QString::fromStdString(out.first);
+            amount += out.second;
+        }
+        map["address"] = address;
+        map["amountDisplay"] = displayAmount(amount);
+        map["feeDisplay"] = displayAmount(tx.get_fee());
+        map["totalDisplay"] = displayAmount(amount + tx.get_fee());
+        map["amountSats"] = amount;
+        map["feeSats"] = static_cast<qint64>(tx.get_fee());
+        list.append(map);
+    }
+    return list;
+}
+
+bool ReusedAddressViewModel::separateBusy() const {
+    return m_separateBusy;
+}
+
+qint64 ReusedAddressViewModel::currentFeeRate() {
+    qint64 feerate = AppModel::instance()->hourFeeOrigin();
+    if (AppSetting::instance()->feeSetting() == static_cast<int>(ENUNCHUCK::Fee_Setting::PRIORITY)) {
+        feerate = AppModel::instance()->fastestFeeOrigin();
+    } else if (AppSetting::instance()->feeSetting() == static_cast<int>(ENUNCHUCK::Fee_Setting::STANDARD)) {
+        feerate = AppModel::instance()->halfHourFeeOrigin();
+    }
+    return feerate;
+}
+
+void ReusedAddressViewModel::unlockLockedCoins() {
+    auto wallet = AppModel::instance()->walletInfoPtr();
+    if (!wallet) {
+        return;
+    }
+    std::vector<nunchuk::UnspentOutput> locked;
+    for (const auto &group : m_groups) {
+        for (const auto &coin : group.coins) {
+            if (coin.is_locked()) {
+                locked.push_back(coin);
+            }
+        }
+    }
+    wallet->UnlockCoins(locked);
+}
+
+namespace {
+struct SeparateParams {
+    QString walletId;
+    qint64 feeRate{0};
+    bool miniscript{false};
+    QSet<QString> allowed;
+};
+
+bool draftTouchesOnlyAllowed(const std::vector<nunchuk::Transaction> &txs, const QSet<QString> &allowed) {
+    for (const auto &tx : txs) {
+        for (const auto &input : tx.get_inputs()) {
+            const QString outpoint = QString("%1:%2").arg(QString::fromStdString(input.txid)).arg(input.vout);
+            if (!allowed.contains(outpoint)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool cheapestSigningPath(const QString &walletId, qint64 feeRate, nunchuk::SigningPath &path) {
+    QWarningMessage msg;
+    auto estimates = nunchukiface::instance()->EstimateConsolidateFeeForSigningPaths(walletId.toStdString(), feeRate, true, msg);
+    if (!msg.isSuccess() || estimates.empty()) {
+        return false;
+    }
+    auto best = std::min_element(estimates.begin(), estimates.end(), [](const auto &a, const auto &b) {
+        return a.second < b.second;
+    });
+    path = best->first;
+    return true;
+}
+} // namespace
+
+void ReusedAddressViewModel::prepareSeparate(const QString &walletId) {
+    if (m_separateBusy || walletId.isEmpty()) {
+        return;
+    }
+    auto wallet = AppModel::instance()->walletListPtr() ? AppModel::instance()->walletListPtr()->getWalletById(walletId) : QWalletPtr();
+    if (!wallet) {
+        emit separateFailed(QString());
+        return;
+    }
+    m_separateBusy = true;
+    m_separateDrafts.clear();
+    AppModel::instance()->startGetEstimatedFee();
+    emit separateChanged();
+    SeparateParams params;
+    params.walletId = walletId;
+    params.feeRate = currentFeeRate();
+    params.miniscript = wallet->walletType() == static_cast<int>(nunchuk::WalletType::MINISCRIPT);
+    params.allowed = allowedOutpoints();
+    auto connection = std::make_shared<QMetaObject::Connection>();
+    *connection = connect(&m_separateWatcher, &QFutureWatcher<SeparateResult>::finished, this, [this, connection]() {
+        disconnect(*connection);
+        const SeparateResult result = m_separateWatcher.result();
+        m_separateBusy = false;
+        if (result.ok && !result.txs.empty()) {
+            m_separateDrafts = result.txs;
+            emit separateChanged();
+            emit separateReady();
+        } else {
+            m_separateDrafts.clear();
+            emit separateChanged();
+            if (result.pendingConflict) {
+                emit separatePendingConflict();
+            } else {
+                emit separateFailed(result.message);
+            }
+        }
+    });
+    m_separateWatcher.setFuture(QtConcurrent::run([params]() {
+        SeparateResult result;
+        QWarningMessage msg;
+        nunchuk::SigningPath path;
+        bool useScriptPath = false;
+        if (params.miniscript) {
+            useScriptPath = cheapestSigningPath(params.walletId, params.feeRate, path);
+        }
+        result.txs = nunchukiface::instance()->DraftConsolidateTransactions(params.walletId.toStdString(), params.feeRate, true, useScriptPath, path, msg);
+        result.ok = msg.isSuccess();
+        result.message = msg.what();
+        if (result.ok && !draftTouchesOnlyAllowed(result.txs, params.allowed)) {
+            result.ok = false;
+            result.pendingConflict = true;
+        }
+        return result;
+    }));
+}
+
+void ReusedAddressViewModel::createSeparate(const QString &walletId, bool randomize, int days) {
+    if (m_separateBusy || walletId.isEmpty()) {
+        return;
+    }
+    auto wallet = AppModel::instance()->walletListPtr() ? AppModel::instance()->walletListPtr()->getWalletById(walletId) : QWalletPtr();
+    if (!wallet) {
+        emit separateFailed(QString());
+        return;
+    }
+    m_separateBusy = true;
+    emit separateChanged();
+    SeparateParams params;
+    params.walletId = walletId;
+    params.feeRate = currentFeeRate();
+    params.miniscript = wallet->walletType() == static_cast<int>(nunchuk::WalletType::MINISCRIPT);
+    params.allowed = allowedOutpoints();
+    const QString groupId = wallet->groupId();
+    const bool isGroup = qUtils::isValidGroup(groupId);
+    const bool isAssisted = wallet->isAssistedWallet();
+    const bool doRandomize = randomize && isAssisted;
+    const bool syncServer = wallet->canSyncWithServer();
+    features::transactions::usecases::CreateTransactionInput baseInput;
+    baseInput.wallet_id = walletId;
+    baseInput.group_id = groupId;
+    baseInput.isClaimed = wallet->isClaimed();
+    auto connection = std::make_shared<QMetaObject::Connection>();
+    *connection = connect(&m_separateWatcher, &QFutureWatcher<SeparateResult>::finished, this, [this, connection, walletId, wallet]() {
+        disconnect(*connection);
+        const SeparateResult result = m_separateWatcher.result();
+        m_separateBusy = false;
+        m_separateDrafts.clear();
+        emit separateChanged();
+        if (!result.ok || result.txids.isEmpty()) {
+            if (result.pendingConflict) {
+                emit separatePendingConflict();
+            } else {
+                emit separateFailed(result.message);
+            }
+            return;
+        }
+        AppModel::instance()->requestSyncWalletDb(walletId);
+        wallet->RequestGetCoins();
+        if (!result.randomizeError.isNull()) {
+            emit separateRandomizeFailed(result.randomizeError);
+        }
+        emit separateCreated(result.txids);
+    });
+    m_separateWatcher.setFuture(QtConcurrent::run([params, baseInput, isGroup, doRandomize, syncServer, groupId, days]() {
+        SeparateResult result;
+        QWarningMessage msg;
+        nunchuk::SigningPath path;
+        bool useScriptPath = false;
+        if (params.miniscript) {
+            useScriptPath = cheapestSigningPath(params.walletId, params.feeRate, path);
+        }
+        auto drafts = nunchukiface::instance()->DraftConsolidateTransactions(params.walletId.toStdString(), params.feeRate, true, useScriptPath, path, msg);
+        if (!msg.isSuccess() || drafts.empty()) {
+            result.message = msg.what();
+            return result;
+        }
+        if (!draftTouchesOnlyAllowed(drafts, params.allowed)) {
+            result.pendingConflict = true;
+            return result;
+        }
+        result.txs = nunchukiface::instance()->CreateConsolidateTransactions(params.walletId.toStdString(), params.feeRate, true, useScriptPath, path, msg);
+        result.ok = msg.isSuccess() && !result.txs.empty();
+        result.message = msg.what();
+        if (!result.ok) {
+            return result;
+        }
+        for (const auto &tx : result.txs) {
+            const QString txid = QString::fromStdString(tx.get_txid());
+            result.txids.append(txid);
+            if (syncServer) {
+                auto input = baseInput;
+                input.psbt = QString::fromStdString(tx.get_psbt());
+                input.note = QString::fromStdString(tx.get_memo());
+                features::transactions::usecases::CreateTransactionUseCase createTransactionUseCase;
+                createTransactionUseCase.execute(input);
+            }
+        }
+        if (doRandomize) {
+            QString errormsg;
+            bool ok = false;
+            if (isGroup) {
+                QJsonObject output;
+                ok = Byzantine::instance()->RandomizeBroadcastTransactions(groupId, params.walletId, result.txids, days, output, errormsg);
+            } else {
+                ok = Draco::instance()->assistedWalletBatchRandomizeBroadcast(params.walletId, result.txids, days, errormsg);
+            }
+            if (!ok) {
+                result.randomizeError = errormsg.isNull() ? QString("") : errormsg;
+            }
+        }
+        return result;
+    }));
+}
+
+} // namespace features::wallets::viewmodels

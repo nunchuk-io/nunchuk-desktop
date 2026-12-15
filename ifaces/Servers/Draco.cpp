@@ -1942,6 +1942,35 @@ bool Draco::assistedWalletCancelTx(const QString &wallet_id, const QString &tran
     return false;
 }
 
+bool Draco::assistedWalletBatchRandomizeBroadcast(const QString &wallet_id, const QStringList &txids, int days, QString &errormsg)
+{
+    if (wallet_id.isEmpty() || txids.isEmpty()) return false;
+    int     reply_code = -1;
+    QString reply_msg  = "";
+    QString cmd = commands[Premium::CMD_IDX::ASSISTED_WALLET_BATCH_RANDOMIZE_BROADCAST_TX];
+    cmd.replace("{wallet_id_or_local_id}", wallet_id);
+    QJsonArray ids;
+    for (const auto &id : txids) {
+        ids.append(id);
+    }
+    QJsonObject data;
+    data["transaction_ids"] = ids;
+    data["days"] = qBound(1, days, 7);
+    QJsonObject jsonObj = m_rest->postSync(cmd, data, reply_code, reply_msg);
+    if (reply_code == DRACO_CODE::SUCCESSFULL) {
+        QJsonObject errorObj = jsonObj["error"].toObject();
+        int response_code = errorObj["code"].toInt();
+        QString response_msg = errorObj["message"].toString();
+        if (response_code == DRACO_CODE::RESPONSE_OK) {
+            return true;
+        }
+        errormsg = response_msg;
+        return false;
+    }
+    errormsg = reply_msg;
+    return false;
+}
+
 QJsonObject Draco::assistedWalletGetTx(const QString &wallet_id, const QString &transaction_id)
 {
     int     reply_code = -1;

@@ -45,10 +45,15 @@ QOnScreenContentTypeB {
     property var coinCollections: utxoInfo.coinCollections
     property var tx: utxoInfo.transaction
     extraHeader: Item {
-        width: 318
-        height: 24
-        Row {
+        width: 460
+        height: Math.max(24, _headerBadges.height)
+        Flow {
+            id: _headerBadges
+            width: parent.width
             spacing: 4
+            QReusedAddressBadge {
+                visible: utxoInfo.isReusedAddress
+            }
             QBadge {
                 text: STR.STR_QML_1413
                 border.width: 1
@@ -56,7 +61,6 @@ QOnScreenContentTypeB {
                 color: "#FFFFFF"
                 font.weight: Font.Medium
                 fontSize: 12
-                anchors.verticalCenter: parent.verticalCenter
                 visible: utxoInfo.isChange
             }
             QBadge {
@@ -65,7 +69,6 @@ QOnScreenContentTypeB {
                 icon: "qrc:/Images/Images/secured-dark.svg"
                 font.weight: Font.Medium
                 fontSize: 12
-                anchors.verticalCenter: parent.verticalCenter
                 visible: utxoInfo.isLocked
             }
             QBadge {
@@ -74,7 +77,6 @@ QOnScreenContentTypeB {
                 icon: "qrc:/Images/Images/scheduling-dark.svg"
                 font.weight: Font.Medium
                 fontSize: 12
-                anchors.verticalCenter: parent.verticalCenter
                 visible: utxoInfo.scheduleTimeDisplay != "--/--/----"
             }
         }

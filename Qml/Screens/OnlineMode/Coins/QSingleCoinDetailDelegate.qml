@@ -52,6 +52,7 @@ Rectangle {
     property bool   isLocked: false
     property bool   isScheduled: false
     property bool   isChange: false
+    property bool   isReused: false
     property string backgroundColor: checked ? "#F5F5F5" : "#FFFFFF"
     property bool   allowRightClick: true
     property string removeLabel: STR.STR_QML_1451
@@ -116,8 +117,10 @@ Rectangle {
                     spacing: 4
                     Item {
                         width: parent.width
-                        height: 20
-                        Row {
+                        height: Math.max(20, _badgeFlow.height)
+                        Flow {
+                            id: _badgeFlow
+                            width: parent.width
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 4
                             QLato {
@@ -125,7 +128,6 @@ Rectangle {
                                 font.pixelSize: 16
                                 font.weight: Font.Bold
                                 verticalAlignment: Text.AlignVCenter
-                                anchors.verticalCenter: parent.verticalCenter
                             }
                             QBadge {
                                 text: STR.STR_QML_1413
@@ -134,15 +136,17 @@ Rectangle {
                                 color: "#FFFFFF"
                                 font.weight: Font.Medium
                                 fontSize: 10
-                                anchors.verticalCenter: parent.verticalCenter
                                 visible: isChange
+                            }
+                            QReusedAddressBadge {
+                                fontSize: 10
+                                visible: isReused
                             }
                             QBadge {
                                 width: 28
                                 height: 16
                                 color: "#EAEAEA"
                                 icon: "qrc:/Images/Images/secured-dark.svg"
-                                anchors.verticalCenter: parent.verticalCenter
                                 visible: isLocked
                             }
                             QBadge {
@@ -150,7 +154,6 @@ Rectangle {
                                 height: 16
                                 color: "#EAEAEA"
                                 icon: "qrc:/Images/Images/scheduling-dark.svg"
-                                anchors.verticalCenter: parent.verticalCenter
                                 visible: isScheduled
                             }
                         }
