@@ -2789,3 +2789,6 @@ var STR_QML_2650 = qsTr("Some coins at these addresses are in pending transactio
 var STR_QML_2651 = qsTr("Created %1 transactions. Sign them to move your coins.")
 var STR_QML_2652 = qsTr("Unable to create the transactions. Please try again.")
 var STR_QML_2653 = qsTr("The transactions were created, but the randomized broadcast could not be scheduled. Please try again from each transaction.")
+var STR_QML_2654 = qsTr("<b>%1 %2 selected</b>")
+var STR_QML_2655 = qsTr("Created 1 transaction. Sign it to move your coins.")
+var STR_QML_2656 = qsTr("The transactions were created, but %1 could not be synced to the server. Please try again from each transaction.")

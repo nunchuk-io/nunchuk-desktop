@@ -75,6 +75,7 @@ public:
     nunchuk::PrimaryKey originPrimaryKey();
 
     QString name();
+    QString resolveImportName();
     void setName(const QString& d);
 
     QString xpub();

@@ -63,6 +63,7 @@ class ReusedAddressViewModel : public QObject {
     void separateFailed(const QString &message);
     void separatePendingConflict();
     void separateRandomizeFailed(const QString &message);
+    void separateSyncFailed(int count);
     void separateCreated(const QStringList &txids);
 
   private:
@@ -84,12 +85,15 @@ class ReusedAddressViewModel : public QObject {
         QString message;
         bool pendingConflict{false};
         QStringList txids;
+        QStringList syncedTxids;
+        int syncFailed{0};
         QString randomizeError;
     };
     static qint64 currentFeeRate();
     QFutureWatcher<SeparateResult> m_separateWatcher;
     std::vector<nunchuk::Transaction> m_separateDrafts;
     bool m_separateBusy{false};
+    qint64 m_separateFeeRate{0};
 };
 
 } // namespace features::wallets::viewmodels

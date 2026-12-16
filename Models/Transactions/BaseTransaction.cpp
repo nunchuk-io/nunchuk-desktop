@@ -593,6 +593,7 @@ QUTXOListModel *BaseTransaction::inputCoins() {
     for (nunchuk::UnspentOutput it : inputs) {
         m_inputCoins->addUTXO(it);
     }
+    m_inputCoins->applyReusedAddresses(bridge::reusedAddressCache(m_walletId));
     return m_inputCoins.data();
 }
 
@@ -738,6 +739,10 @@ nunchuk::TxInput BaseTransaction::changeInfo() // rename
 QCoinTagsModel *BaseTransaction::changeCoinsTag() {
     if (!m_changeCoinsTag) {
         m_changeCoinsTag = QCoinTagsModelPtr(new QCoinTagsModel());
+    }
+    if (isClaimTx()) {
+        m_changeCoinsTag->clear();
+        return m_changeCoinsTag.data();
     }
     // ==> Call API lib
     nunchuk::TxInput tx_input = changeInfo();

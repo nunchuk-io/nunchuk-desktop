@@ -401,7 +401,7 @@ QString QServerKey::secondsToString(qint64 total_seconds)
 {
     qint64 data = total_seconds;
     qint64 days = data / 86400;
-    qint64 hours = data / 3600;
+    qint64 hours = (data % 86400) / 3600;
     qint64 minutes = (data % 3600) / 60;
     qint64 seconds = data % 60;
 
@@ -467,7 +467,7 @@ QVariant QServerKey::secondsToTime(qint64 signing_delay_seconds)
 qint64 QServerKey::timeToSeconds(const QVariant &time)
 {
     QMap<QString, QVariant> maps = time.toMap();
-    return maps["hours"].toInt()*(60*60) + maps["minutes"].toInt()*60;
+    return maps["hours"].toLongLong()*(60*60) + maps["minutes"].toLongLong()*60;
 }
 
 QJsonObject QServerKey::ConvertToDisplayQml(QJsonObject data)

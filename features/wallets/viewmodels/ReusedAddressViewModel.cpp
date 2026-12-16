@@ -184,13 +184,11 @@ void ReusedAddressViewModel::refresh(const QString &walletId) {
                 for (const auto &address : result.value().addresses) {
                     badgeAddresses.insert(address);
                 }
-            } else {
-                m_groups.clear();
-            }
-            bridge::setReusedAddressCache(walletId, badgeAddresses);
-            auto wallet = AppModel::instance()->walletInfoPtr();
-            if (wallet && wallet->walletId() == walletId && wallet->utxoList()) {
-                wallet->utxoList()->applyReusedAddresses(badgeAddresses);
+                bridge::setReusedAddressCache(walletId, badgeAddresses);
+                auto wallet = AppModel::instance()->walletInfoPtr();
+                if (wallet && wallet->walletId() == walletId && wallet->utxoList()) {
+                    wallet->utxoList()->applyReusedAddresses(badgeAddresses);
+                }
             }
             emit changed();
         }
@@ -298,7 +296,13 @@ bool draftTouchesOnlyAllowed(const std::vector<nunchuk::Transaction> &txs, const
 bool cheapestSigningPath(const QString &walletId, qint64 feeRate, nunchuk::SigningPath &path) {
     QWarningMessage msg;
     auto estimates = nunchukiface::instance()->EstimateConsolidateFeeForSigningPaths(walletId.toStdString(), feeRate, true, msg);
-    if (!msg.isSuccess() || estimates.empty()) {
+    if (!msg.isSuccess()) {
+        return false;
+    }
+    estimates.erase(std::remove_if(estimates.begin(), estimates.end(), [](const auto &e) {
+        return e.second <= 0;
+    }), estimates.end());
+    if (estimates.empty()) {
         return false;
     }
     auto best = std::min_element(estimates.begin(), estimates.end(), [](const auto &a, const auto &b) {
@@ -322,9 +326,10 @@ void ReusedAddressViewModel::prepareSeparate(const QString &walletId) {
     m_separateDrafts.clear();
     AppModel::instance()->startGetEstimatedFee();
     emit separateChanged();
+    m_separateFeeRate = currentFeeRate();
     SeparateParams params;
     params.walletId = walletId;
-    params.feeRate = currentFeeRate();
+    params.feeRate = m_separateFeeRate;
     params.miniscript = wallet->walletType() == static_cast<int>(nunchuk::WalletType::MINISCRIPT);
     params.allowed = allowedOutpoints();
     auto connection = std::make_shared<QMetaObject::Connection>();
@@ -378,7 +383,7 @@ void ReusedAddressViewModel::createSeparate(const QString &walletId, bool random
     emit separateChanged();
     SeparateParams params;
     params.walletId = walletId;
-    params.feeRate = currentFeeRate();
+    params.feeRate = m_separateFeeRate > 0 ? m_separateFeeRate : currentFeeRate();
     params.miniscript = wallet->walletType() == static_cast<int>(nunchuk::WalletType::MINISCRIPT);
     params.allowed = allowedOutpoints();
     const QString groupId = wallet->groupId();
@@ -407,6 +412,9 @@ void ReusedAddressViewModel::createSeparate(const QString &walletId, bool random
         }
         AppModel::instance()->requestSyncWalletDb(walletId);
         wallet->RequestGetCoins();
+        if (result.syncFailed > 0) {
+            emit separateSyncFailed(result.syncFailed);
+        }
         if (!result.randomizeError.isNull()) {
             emit separateRandomizeFailed(result.randomizeError);
         }
@@ -438,22 +446,35 @@ void ReusedAddressViewModel::createSeparate(const QString &walletId, bool random
         for (const auto &tx : result.txs) {
             const QString txid = QString::fromStdString(tx.get_txid());
             result.txids.append(txid);
-            if (syncServer) {
-                auto input = baseInput;
-                input.psbt = QString::fromStdString(tx.get_psbt());
-                input.note = QString::fromStdString(tx.get_memo());
-                features::transactions::usecases::CreateTransactionUseCase createTransactionUseCase;
-                createTransactionUseCase.execute(input);
+            if (!syncServer) {
+                continue;
+            }
+            const QString psbt = QString::fromStdString(tx.get_psbt());
+            const QString note = QString::fromStdString(tx.get_memo());
+            QJsonObject data;
+            QString syncError;
+            bool synced = false;
+            if (isGroup) {
+                synced = Byzantine::instance()->CreateTransaction(baseInput.group_id, baseInput.wallet_id, psbt, note, data, syncError);
+            } else if (baseInput.isClaimed) {
+                synced = Draco::instance()->ClaimingWalletTransactionSync(baseInput.wallet_id, psbt, data, syncError);
+            } else {
+                synced = Draco::instance()->assistedWalletCreateTx(baseInput.wallet_id, psbt, note);
+            }
+            if (synced) {
+                result.syncedTxids.append(txid);
+            } else {
+                result.syncFailed++;
             }
         }
-        if (doRandomize) {
+        if (doRandomize && !result.syncedTxids.isEmpty()) {
             QString errormsg;
             bool ok = false;
             if (isGroup) {
                 QJsonObject output;
-                ok = Byzantine::instance()->RandomizeBroadcastTransactions(groupId, params.walletId, result.txids, days, output, errormsg);
+                ok = Byzantine::instance()->RandomizeBroadcastTransactions(groupId, params.walletId, result.syncedTxids, days, output, errormsg);
             } else {
-                ok = Draco::instance()->assistedWalletBatchRandomizeBroadcast(params.walletId, result.txids, days, errormsg);
+                ok = Draco::instance()->assistedWalletBatchRandomizeBroadcast(params.walletId, result.syncedTxids, days, errormsg);
             }
             if (!ok) {
                 result.randomizeError = errormsg.isNull() ? QString("") : errormsg;

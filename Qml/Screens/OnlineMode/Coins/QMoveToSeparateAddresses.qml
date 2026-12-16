@@ -20,6 +20,7 @@
 import QtQuick
 import QtQuick.Controls
 import EWARNING 1.0
+import DataPool 1.0
 import Features.Wallets.ViewModels 1.0
 import "../../../Components/origins"
 import "../../../Components/customizes"
@@ -30,7 +31,8 @@ import "../../../../localization/STR_QML.js" as STR
 Item {
     id: _separate
     property var walletInfo: AppModel.walletInfo
-    signal created(int count)
+    signal created(int count, bool warned)
+    property bool warned: false
     property int randomDays: 1
     readonly property bool canRandomize: walletInfo && walletInfo.isAssistedWallet
 
@@ -47,7 +49,12 @@ Item {
             AppModel.showToast(0, message.length > 0 ? message : STR.STR_QML_2652, EWARNING.ERROR_MSG)
         }
         function onSeparateRandomizeFailed(message) {
+            _separate.warned = true
             AppModel.showToast(0, message.length > 0 ? message : STR.STR_QML_2653, EWARNING.ERROR_MSG)
+        }
+        function onSeparateSyncFailed(count) {
+            _separate.warned = true
+            AppModel.showToast(0, STR.STR_QML_2656.arg(count), EWARNING.ERROR_MSG)
         }
         function onSeparatePendingConflict() {
             AppModel.showToast(0, STR.STR_QML_2650, EWARNING.ERROR_MSG)
@@ -55,7 +62,9 @@ Item {
         function onSeparateCreated(txids) {
             _confirm.close()
             _summary.close()
-            _separate.created(txids.length)
+            const wasWarned = _separate.warned
+            _separate.warned = false
+            _separate.created(txids.length, wasWarned)
         }
     }
 
@@ -88,6 +97,7 @@ Item {
                     font.weight: Font.Medium
                 }
                 QCloseButton {
+                    enabled: !ReusedAddressViewModel.separateBusy
                     onClicked: _card.close()
                 }
             }
@@ -375,6 +385,7 @@ Item {
                     font.weight: Font.Bold
                     MouseArea {
                         anchors.fill: parent
+                        enabled: !ReusedAddressViewModel.separateBusy
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             _confirm.close()

@@ -11,6 +11,7 @@
 #include "features/transactions/viewmodels/SignaturesRequiredViewModel.h"
 #include "generated_qml_keys.hpp"
 #include <QPointer>
+#include <limits>
 
 namespace features::signers::flows {
 using namespace features::signers::viewmodels;
@@ -378,8 +379,9 @@ nunchuk::GroupPlatformKeyPolicies globalPolicyMapToPolicies(const QVariantMap &p
     if (enableCoSigningDelay) {
         int hours = policy.value("hour").toInt();
         int minute = policy.value("minute").toInt();
-        int signing_delay_seconds = hours * 3600 + minute * 60;
-        globalPolicy.set_signing_delay_seconds(signing_delay_seconds);
+        qint64 signing_delay_seconds = qint64(hours) * 3600 + qint64(minute) * 60;
+        signing_delay_seconds = qMin<qint64>(signing_delay_seconds, std::numeric_limits<int>::max());
+        globalPolicy.set_signing_delay_seconds(static_cast<int>(signing_delay_seconds));
     } else {
         globalPolicy.set_signing_delay_seconds(0);
     }
@@ -428,8 +430,9 @@ nunchuk::GroupPlatformKeyPolicies perkeyPolicyListToPolicies(const QVariantList 
         if (enableCoSigningDelay) {
             int hours = policy.value("hour").toInt();
             int minute = policy.value("minute").toInt();
-            int signing_delay_seconds = hours * 3600 + minute * 60;
-            keyPolicy.set_signing_delay_seconds(signing_delay_seconds);
+            qint64 signing_delay_seconds = qint64(hours) * 3600 + qint64(minute) * 60;
+            signing_delay_seconds = qMin<qint64>(signing_delay_seconds, std::numeric_limits<int>::max());
+            keyPolicy.set_signing_delay_seconds(static_cast<int>(signing_delay_seconds));
         } else {
             keyPolicy.set_signing_delay_seconds(0);
         }

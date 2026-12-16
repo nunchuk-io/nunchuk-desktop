@@ -111,7 +111,7 @@ Column {
                 .arg(transactionInfo.change.amountCurrency)
                 .arg(AppSetting.currency)
                 horizontalAlignment: Text.AlignRight
-                visible: !AppModel.walletInfo.isByzantineGuardian
+                visible: !(AppModel.walletInfo && AppModel.walletInfo.isByzantineGuardian)
             }
         }
     }

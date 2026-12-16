@@ -51,14 +51,27 @@ QOnScreenContentTypeA {
     property var reusedGroups: ReusedAddressViewModel.groups
     property int selectionRevision: manual ? manual.selectedCount : 0
     property bool reuseInitDone: false
+    property string reuseSearchText: ""
+    property bool submitting: false
 
+    function matchesSearch(coin) {
+        var text = reuseSearchText.trim().toLowerCase()
+        if (text.length === 0) {
+            return true
+        }
+        return (coin.txid + "").toLowerCase().indexOf(text) >= 0
+                || (coin.address + "").toLowerCase().indexOf(text) >= 0
+                || (coin.memo + "").toLowerCase().indexOf(text) >= 0
+                || (coin.amount + "").toLowerCase().indexOf(text) >= 0
+    }
     function existingOutpoints(outpoints) {
         var ret = []
         if (!manual) {
             return ret
         }
         for (var i = 0; i < outpoints.length; i++) {
-            if (manual.coinByOutpoint(outpoints[i]) !== null) {
+            var coin = manual.coinByOutpoint(outpoints[i])
+            if (coin !== null && matchesSearch(coin)) {
                 ret.push(outpoints[i])
             }
         }
@@ -122,9 +135,12 @@ QOnScreenContentTypeA {
             }
             QSearchingBoxTwo {
                 id: _search
-                visible: !reuseMode
                 width: 622
                 onFilterTextChanged: function(text) {
+                    if (reuseMode) {
+                        reuseSearchText = text
+                        return
+                    }
                     var input = {
                         type: "filtering-text",
                         searchText: text
@@ -219,7 +235,9 @@ QOnScreenContentTypeA {
                         id: _txt
                         width: 600
                         height: 16
-                        text: STR.STR_QML_1508.arg(transactionInfo.manualCoins ? transactionInfo.manualCoins.amountDisplay : "")
+                        text: reuseMode ? STR.STR_QML_2654.arg(transactionInfo.manualCoins ? transactionInfo.manualCoins.amountDisplay : "")
+                                                              .arg(RoomWalletData.unitValue)
+                                        : STR.STR_QML_1508.arg(transactionInfo.manualCoins ? transactionInfo.manualCoins.amountDisplay : "")
                                                 .arg(RoomWalletData.unitValue)
                                                 .arg(transactionInfo.total)
                                                 .arg(RoomWalletData.unitValue)
@@ -386,6 +404,11 @@ QOnScreenContentTypeA {
             }
         }
     }
+    Timer {
+        id: _submitGuard
+        interval: 2500
+        onTriggered: submitting = false
+    }
     isShowLine: true
     onPrevClicked: _content.closeClicked()
     bottomRight: Row {
@@ -397,8 +420,10 @@ QOnScreenContentTypeA {
             label.text: STR.STR_QML_1499
             label.font.pixelSize: 16
             type: eTypeB
-            enabled: isEnabled && !!transactionInfo.manualCoins && transactionInfo.manualCoins.selectedCount > 0
+            enabled: !submitting && (isEnabled || reuseMode) && !!transactionInfo.manualCoins && transactionInfo.manualCoins.selectedCount > 0
             onButtonClicked: {
+                submitting = true
+                _submitGuard.restart()
                 if (transactionInfo.manualCoins.selectedLockedCount > 0) {
                     _confirm.action = function(){
                         walletInfo.requestSyncSelectCoinForMakeTransaction({type:"request-unlock-coins-selected-for-transaction"})

@@ -392,6 +392,9 @@ QJsonObject MiniscriptWallet::getKeyDetails(const QJsonObject &oldKey, const QSt
                         s->setName("Key " + key);
                     }
                 }
+                if (has_signer && qUtils::strCompare("import", s->name().trimmed())) {
+                    s->resolveImportName();
+                }
                 keyDetails["key"] = key;
                 keyDetails["keyObj"] = QJsonValue::fromVariant(SingleSignerListModel::useQml(s));
                 keyDetails["keyStr"] = keySpec;

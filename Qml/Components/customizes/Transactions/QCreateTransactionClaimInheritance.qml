@@ -70,8 +70,8 @@ Item {
                         id: sendToAddress
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
-                    QTransactionNoteBlock {
-                        id: transationNote
+                    QChangeAddressBlock {
+                        id: changeAddress
                         visible: transactionInfo.hasChange
                         anchors.horizontalCenter: parent.horizontalCenter
                     }

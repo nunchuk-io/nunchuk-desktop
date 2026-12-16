@@ -22,11 +22,13 @@ import QtQuick.Controls
 import HMIEVENTS 1.0
 import EWARNING 1.0
 import NUNCHUCKTYPE 1.0
+import DataPool 1.0
 import Features.Wallets.ViewModels 1.0
 import "../../../Components/origins"
 import "../../../Components/customizes"
 import "../../../Components/customizes/Texts"
 import "../../../Components/customizes/Buttons"
+import "../../../Components/customizes/Chats"
 import "../../../Components/customizes/Popups"
 import "../../../../localization/STR_QML.js" as STR
 
@@ -38,6 +40,7 @@ Rectangle {
     property int addressCount: ReusedAddressViewModel.addressCount
     property bool isSingleCoin: addressCount === 1 && ReusedAddressViewModel.groups.length > 0
                                 && ReusedAddressViewModel.groups[0].coins.length === 1
+                                && ReusedAddressViewModel.groups[0].hasSpent
     property int coinCount: {
         var total = 0
         var groups = ReusedAddressViewModel.groups
@@ -55,7 +58,25 @@ Rectangle {
         target: walletInfo
         function onUtxoListChanged() {
             ReusedAddressViewModel.refresh(walletInfo.walletId)
+            _reusedRoot.finishUnlock()
         }
+    }
+
+    property bool awaitingUnlock: false
+
+    function finishUnlock() {
+        if (!awaitingUnlock) {
+            return
+        }
+        awaitingUnlock = false
+        _unlockGuard.stop()
+        continueMove()
+    }
+
+    Timer {
+        id: _unlockGuard
+        interval: 4000
+        onTriggered: _reusedRoot.finishUnlock()
     }
 
     function closeScreen() {
@@ -75,8 +96,9 @@ Rectangle {
     onMoveRequested: {
         if (ReusedAddressViewModel.hasLockedCoins) {
             _unlockConfirm.action = function() {
+                awaitingUnlock = true
+                _unlockGuard.restart()
                 ReusedAddressViewModel.unlockLockedCoins()
-                continueMove()
             }
             _unlockConfirm.open()
         } else {
@@ -94,7 +116,8 @@ Rectangle {
                                                                      toAddress: walletInfo.unUseAddress,
                                                                      toAmount: walletInfo.utxoList.amountDisplay
                                                                  }],
-                                                             destinationMemo: ""
+                                                             destinationMemo: "",
+                                                             fixInputCoins: true
                                                          })
         }
     }
@@ -108,9 +131,11 @@ Rectangle {
 
     QMoveToSeparateAddresses {
         id: _separateFlow
-        onCreated: function(count) {
+        onCreated: function(count, warned) {
             closeScreen()
-            AppModel.showToast(0, STR.STR_QML_2651.arg(count), EWARNING.SUCCESS_MSG)
+            if (!warned) {
+                AppModel.showToast(0, count === 1 ? STR.STR_QML_2655 : STR.STR_QML_2651.arg(count), EWARNING.SUCCESS_MSG)
+            }
         }
     }
 

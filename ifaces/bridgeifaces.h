@@ -604,24 +604,6 @@ QList<features::wallets::usecases::ReusedAddressGroup> nunchukGetReusedAddresses
 
 void setReusedAddressCache(const QString &wallet_id, const QSet<QString> &addresses);
 QSet<QString> reusedAddressCache(const QString &wallet_id);
-std::vector<std::pair<nunchuk::SigningPath, nunchuk::Amount>> nunchukEstimateConsolidateFeeForSigningPaths(const QString& wallet_id,
-                                                                                                          qint64 fee_rate,
-                                                                                                          bool seperate_address,
-                                                                                                          QWarningMessage& msg);
-
-QList<QTransactionPtr> nunchukDraftConsolidateTransactions(const QString& wallet_id,
-                                                           qint64 fee_rate,
-                                                           bool seperate_address,
-                                                           bool use_script_path,
-                                                           const nunchuk::SigningPath& signing_path,
-                                                           QWarningMessage& msg);
-
-QList<QTransactionPtr> nunchukCreateConsolidateTransactions(const QString& wallet_id,
-                                                            qint64 fee_rate,
-                                                            bool seperate_address,
-                                                            bool use_script_path,
-                                                            const nunchuk::SigningPath& signing_path,
-                                                            QWarningMessage& msg);
 
 QUTXOListModelPtr nunchukLockedGetUnspentOutputs(const QString& wallet_id);
 

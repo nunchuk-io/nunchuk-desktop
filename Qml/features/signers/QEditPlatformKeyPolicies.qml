@@ -169,11 +169,12 @@ QOnScreenContentTypeA {
                             textInputted: vm.hour.toString()
                             input.placeholderText: ""
                             isValid: textInputted !== ""
-                            validator: RegularExpressionValidator {
-                                regularExpression: /^(0?\d|1\d|2[0-3])$/
+                            validator: IntValidator {
+                                bottom: 0
+                                top: 596000
                             }
                             onTypingFinished: (currentText) => {
-                                vm.hour = currentText === "" ? 0 : parseInt(currentText)
+                                vm.hour = parseInt(currentText) || 0
                             }
                         }
                         QTextInputBoxTypeB {
@@ -188,7 +189,7 @@ QOnScreenContentTypeA {
                                 regularExpression: /^(0?\d|[1-5]\d)$/
                             }
                             onTypingFinished: (currentText) => {
-                                vm.minute = currentText === "" ? 0 : parseInt(currentText)
+                                vm.minute = parseInt(currentText) || 0
                             }
                         }
                     }

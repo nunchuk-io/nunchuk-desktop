@@ -5,6 +5,7 @@
 #include "features/transactions/flows/DummyTransactionFlow.h"
 #include "generated_qml_keys.hpp"
 #include "core/common/resources/AppStrings.h"
+#include <limits>
 
 namespace features::signers::viewmodels {
 using namespace features::signers::flows;
@@ -70,10 +71,13 @@ void EditPlatformKeyPoliciesViewModel::onApplyClicked() {
         QString walletId = flow->walletId();
         int hour_input = hour();
         int minute_input = minute();
-        int delaySecond_intput = hour_input * 3600 + minute_input * 60;
+        qint64 delaySecond_intput = qint64(hour_input) * 3600 + qint64(minute_input) * 60;
+        if (delaySecond_intput > std::numeric_limits<int>::max()) {
+            delaySecond_intput = std::numeric_limits<int>::max();
+        }
         if (enableCoSigningDelay()) {
-            setsigningDelaySeconds(delaySecond_intput);
-            if (delaySecond_intput <= 0) {                
+            setsigningDelaySeconds(static_cast<int>(delaySecond_intput));
+            if (delaySecond_intput <= 0) {
                 showToast(-1, Strings.STR_QML_2149(), EWARNING::WarningType::ERROR_MSG);
                 return;
             }

@@ -105,7 +105,7 @@ Column {
                 boxWidth: 306
                 boxHeight: 48
                 isValid: true
-                validator: IntValidator {bottom: 0; top: 167}
+                validator: IntValidator {bottom: 0}
                 textInputted: hours ? hours : ""
                 onTextInputtedChanged: {
                     if(!_hours.isValid){
@@ -113,9 +113,6 @@ Column {
                         _hours.errorText = ""
                     }
                     _hours.showError = false;
-                    if (parseInt(textInputted) > 167) {
-                        AppModel.showToast(-1, STR.STR_QML_808, EWARNING.ERROR_MSG);
-                    }
                 }
                 property bool dataChanged: hours !== _hours.textInputted
             }
@@ -140,8 +137,8 @@ Column {
     }
     function policies_broadcast() {
         var time = {
-            "hours" : parseInt(getHours()),
-            "minutes" : parseInt(getMinutes()),
+            "hours" : parseInt(getHours()) || 0,
+            "minutes" : parseInt(getMinutes()) || 0,
         }
         var ret = {
             "auto_broadcast_transaction": _auto.getValue(),

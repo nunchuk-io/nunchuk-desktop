@@ -38,28 +38,32 @@ QSingleSigner::QSingleSigner(const nunchuk::SingleSigner &singleKey) : isDraft(f
 
     connect(
         this, &QSingleSigner::requestResolveSignerName, this,
-        [this](const QString &xfp) {
-            QString resolved = "";
-            if (AppModel::instance()->masterSignerList()) {
-                resolved = AppModel::instance()->masterSignerList()->getMasterSignerNameByFingerPrint(xfp);
-            }
-            if (resolved.isEmpty() && AppModel::instance()->remoteSignerList()) {
-                resolved = AppModel::instance()->remoteSignerList()->getRemoteSignerNameByFingerPrint(xfp);
-            }
-            if (resolved.isEmpty() || qUtils::strCompare(resolved, "import")) {
-                QString serverName = WalletsMng->serverSignerName(xfp);
-                if (!serverName.isEmpty()) {
-                    resolved = serverName;
-                }
-            }
-            if (!resolved.isEmpty()) {
-                DBG_INFO << "Resolved m_signername"
-                         << "xfp" << xfp << "index" << accountIndex() << "from" << m_signername << "to" << resolved << this;
-                m_signername = resolved;
-                emit nameChanged();
-            }
-        },
+        [this](const QString &) { resolveImportName(); },
         Qt::QueuedConnection);
+}
+
+QString QSingleSigner::resolveImportName() {
+    const QString xfp = masterFingerPrint();
+    QString resolved = "";
+    if (AppModel::instance()->masterSignerList()) {
+        resolved = AppModel::instance()->masterSignerList()->getMasterSignerNameByFingerPrint(xfp);
+    }
+    if (resolved.isEmpty() && AppModel::instance()->remoteSignerList()) {
+        resolved = AppModel::instance()->remoteSignerList()->getRemoteSignerNameByFingerPrint(xfp);
+    }
+    if (resolved.isEmpty() || qUtils::strCompare(resolved, "import")) {
+        QString serverName = WalletsMng->serverSignerName(xfp);
+        if (!serverName.isEmpty()) {
+            resolved = serverName;
+        }
+    }
+    if (!resolved.isEmpty() && !qUtils::strCompare(resolved, m_signername)) {
+        DBG_INFO << "Resolved m_signername"
+                 << "xfp" << xfp << "index" << accountIndex() << "from" << m_signername << "to" << resolved << this;
+        m_signername = resolved;
+        emit nameChanged();
+    }
+    return m_signername;
 }
 
 QSingleSigner::~QSingleSigner() {}

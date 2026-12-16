@@ -39,8 +39,9 @@ QBadge {
         case NUNCHUCKTYPE.SOFTWARE: value = "Software"; break
         case NUNCHUCKTYPE.FOREIGN_SOFTWARE: value = "Foreign software"; break
         case NUNCHUCKTYPE.NFC: value = "NFC"; break
-        case NUNCHUCKTYPE.COLDCARD_NFC: value = "COLDCARD-NFC"; break
-        case NUNCHUCKTYPE.SATOCHIP_NFC: value = "SATOCHIP-NFC"; break
+        case NUNCHUCKTYPE.COLDCARD_NFC: value = "NFC"; break
+        case NUNCHUCKTYPE.SATOCHIP_NFC: value = "NFC"; break
+        case NUNCHUCKTYPE.PORTAL_NFC: value = "NFC"; break
         case NUNCHUCKTYPE.SERVER: value = ""; break
         case NUNCHUCKTYPE.PLATFORM: value = "Platform key"; break
         default: value = ""
@@ -52,8 +53,9 @@ QBadge {
             case "SOFTWARE": value = "Software"; break
             case "FOREIGN_SOFTWARE": value = "Foreign software"; break
             case "NFC": value = "NFC"; break
-            case "COLDCARD_NFC": value = "COLDCARD-NFC"; break
-            case "SATOCHIP_NFC": value = "SATOCHIP-NFC"; break
+            case "COLDCARD_NFC": value = "NFC"; break
+            case "SATOCHIP_NFC": value = "NFC"; break
+            case "PORTAL_NFC": value = "NFC"; break
             case "SERVER": value = ""; break
             case "PLATFORM": value = "Platform key"; break
             default: value = ""

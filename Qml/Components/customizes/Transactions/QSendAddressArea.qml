@@ -88,9 +88,12 @@ Rectangle {
 
             QChangeAddressBlock {
                 id: changeAddress
-                visible: transactionInfo.hasChange && !isDummy
+                visible: transactionInfo.hasChange && (!isDummy || transactionInfo.isClaimTx)
                 editShow: {
                     var isShow = false
+                    if (transactionInfo.isClaimTx) {
+                        return false
+                    }
                     if (transactionInfo.status === NUNCHUCKTYPE.PENDING_SIGNATURES) {
                         isShow = transactionInfo.hasDraftCoinChange()
                     }

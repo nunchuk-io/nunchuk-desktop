@@ -825,8 +825,8 @@ bool CoinWallet::RequestCoinScreen(const QVariant &msg)
         timeoutHandler(1000,[=]{
             auto trans = AppModel::instance()->transactionInfoPtr();
             auto wallet = AppModel::instance()->walletInfoPtr();
-            if (trans && wallet) {
-                if (consolidateAll && trans->manualCoins()) {
+            if (trans && wallet && trans->manualCoins()) {
+                if (consolidateAll) {
                     auto destinations = AppModel::instance()->destinationListPtr();
                     if (destinations) {
                         const auto outputs = destinations->getOutputs();
@@ -1539,7 +1539,14 @@ bool CoinWallet::CreateDraftTransaction(int successEvtID, const QVariant &msg)
                 }
             }
 #endif
-            QEventProcessor::instance()->sendEvent(successEvtID);
+            if (draftTransactionInput.value("fixInputCoins").toBool()) {
+                setFixedInputCoins(true);
+                QVariantMap fixedContext;
+                fixedContext["preserveFixedInputCoins"] = true;
+                QEventProcessor::instance()->sendEvent(successEvtID, fixedContext);
+            } else {
+                QEventProcessor::instance()->sendEvent(successEvtID);
+            }
             return true;
         }
         else {

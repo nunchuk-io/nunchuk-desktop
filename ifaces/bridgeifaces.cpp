@@ -1484,55 +1484,6 @@ QSet<QString> bridge::reusedAddressCache(const QString &wallet_id)
     return s_reusedCache.value(wallet_id);
 }
 
-std::vector<std::pair<nunchuk::SigningPath, nunchuk::Amount>> bridge::nunchukEstimateConsolidateFeeForSigningPaths(const QString &wallet_id,
-                                                                                                                   qint64 fee_rate,
-                                                                                                                   bool seperate_address,
-                                                                                                                   QWarningMessage &msg)
-{
-    return nunchukiface::instance()->EstimateConsolidateFeeForSigningPaths(wallet_id.toStdString(), fee_rate, seperate_address, msg);
-}
-
-QList<QTransactionPtr> bridge::nunchukDraftConsolidateTransactions(const QString &wallet_id,
-                                                                  qint64 fee_rate,
-                                                                  bool seperate_address,
-                                                                  bool use_script_path,
-                                                                  const nunchuk::SigningPath &signing_path,
-                                                                  QWarningMessage &msg)
-{
-    QList<QTransactionPtr> ret;
-    auto txs = nunchukiface::instance()->DraftConsolidateTransactions(wallet_id.toStdString(), fee_rate, seperate_address, use_script_path, signing_path, msg);
-    if((int)EWARNING::WarningType::NONE_MSG != msg.type()){
-        return ret;
-    }
-    for (const auto &tx : txs) {
-        QTransactionPtr item = bridge::convertTransaction(tx, wallet_id);
-        item.data()->setStatus((int)nunchuk::TransactionStatus::PENDING_SIGNATURES);
-        item.data()->setUseScriptPath(use_script_path);
-        ret.append(item);
-    }
-    return ret;
-}
-
-QList<QTransactionPtr> bridge::nunchukCreateConsolidateTransactions(const QString &wallet_id,
-                                                                   qint64 fee_rate,
-                                                                   bool seperate_address,
-                                                                   bool use_script_path,
-                                                                   const nunchuk::SigningPath &signing_path,
-                                                                   QWarningMessage &msg)
-{
-    QList<QTransactionPtr> ret;
-    auto txs = nunchukiface::instance()->CreateConsolidateTransactions(wallet_id.toStdString(), fee_rate, seperate_address, use_script_path, signing_path, msg);
-    if((int)EWARNING::WarningType::NONE_MSG != msg.type()){
-        return ret;
-    }
-    for (const auto &tx : txs) {
-        QTransactionPtr item = bridge::convertTransaction(tx, wallet_id);
-        item.data()->setUseScriptPath(use_script_path);
-        ret.append(item);
-    }
-    return ret;
-}
-
 QUTXOListModelPtr bridge::nunchukLockedGetUnspentOutputs(const QString &wallet_id)
 {
     QWarningMessage msg;

@@ -62,6 +62,11 @@ Rectangle {
                     addrToVerify(addr)
                 }
             }
+            QChangeAddressBlock {
+                id: changeAddress
+                visible: transactionInfo.hasChange
+                anchors.horizontalCenter: parent.horizontalCenter
+            }
             QTransactionNoteBlock {
                 id: transationNote
                 onMemoNotify: (newMemo) => {
