@@ -285,6 +285,7 @@ struct SeparateParams {
     qint64 feeRate{0};
     bool miniscript{false};
     std::vector<std::vector<nunchuk::UnspentOutput>> inputs;
+    std::vector<ReusedAddressViewModel::SeparatePlanItem> plan;
 };
 
 std::vector<std::string> acquireNewAddresses(const std::string &walletId, size_t count) {
@@ -321,18 +322,25 @@ bool isPendingStatus(nunchuk::CoinStatus status) {
            status == nunchuk::CoinStatus::OUTGOING_PENDING_CONFIRMATION;
 }
 
-bool freshInputs(const std::string &walletId, const std::vector<std::vector<nunchuk::UnspentOutput>> &source,
-                 std::vector<std::vector<nunchuk::UnspentOutput>> &result) {
+bool availableOutpoints(const std::string &walletId, std::set<std::pair<std::string, int>> &available) {
     QWarningMessage msg;
     const auto current = nunchukiface::instance()->GetUnspentOutputs(walletId, msg);
     if (!msg.isSuccess()) {
         return false;
     }
-    std::set<std::pair<std::string, int>> available;
     for (const auto &coin : current) {
-        if (!isPendingStatus(coin.get_status())) {
+        if (!isPendingStatus(coin.get_status()) && !coin.is_locked()) {
             available.insert({coin.get_txid(), coin.get_vout()});
         }
+    }
+    return true;
+}
+
+bool freshInputs(const std::string &walletId, const std::vector<std::vector<nunchuk::UnspentOutput>> &source,
+                 std::vector<std::vector<nunchuk::UnspentOutput>> &result) {
+    std::set<std::pair<std::string, int>> available;
+    if (!availableOutpoints(walletId, available)) {
+        return false;
     }
     for (const auto &group : source) {
         std::vector<nunchuk::UnspentOutput> kept;
@@ -348,36 +356,64 @@ bool freshInputs(const std::string &walletId, const std::vector<std::vector<nunc
     return true;
 }
 
+bool planStillValid(const std::string &walletId, const std::vector<ReusedAddressViewModel::SeparatePlanItem> &plan) {
+    std::set<std::pair<std::string, int>> available;
+    if (!availableOutpoints(walletId, available)) {
+        return false;
+    }
+    for (const auto &item : plan) {
+        for (const auto &coin : item.coins) {
+            if (available.count({coin.get_txid(), coin.get_vout()}) == 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 bool buildSeparateTransactions(const SeparateParams &params, bool create, bool useScriptPath, const nunchuk::SigningPath &path,
-                               std::vector<nunchuk::Transaction> &txs) {
+                               std::vector<nunchuk::Transaction> &txs, std::vector<ReusedAddressViewModel::SeparatePlanItem> &plan) {
     const std::string walletId = params.walletId.toStdString();
-    std::vector<std::vector<nunchuk::UnspentOutput>> inputs;
-    if (!freshInputs(walletId, params.inputs, inputs) || inputs.empty()) {
-        return false;
+    std::vector<ReusedAddressViewModel::SeparatePlanItem> items;
+    if (create) {
+        if (params.plan.empty() || !planStillValid(walletId, params.plan)) {
+            return false;
+        }
+        items = params.plan;
+    } else {
+        std::vector<std::vector<nunchuk::UnspentOutput>> inputs;
+        if (!freshInputs(walletId, params.inputs, inputs) || inputs.empty()) {
+            return false;
+        }
+        const auto addresses = acquireNewAddresses(walletId, inputs.size());
+        if (addresses.size() < inputs.size()) {
+            return false;
+        }
+        for (size_t i = 0; i < inputs.size(); ++i) {
+            items.push_back({inputs[i], addresses[i]});
+        }
     }
-    const auto addresses = acquireNewAddresses(walletId, inputs.size());
-    if (addresses.size() < inputs.size()) {
-        return false;
-    }
-    for (size_t i = 0; i < inputs.size(); ++i) {
-        const auto &coins = inputs[i];
+    for (const auto &item : items) {
         nunchuk::Amount total = 0;
-        for (const auto &coin : coins) {
+        for (const auto &coin : item.coins) {
             total += coin.get_amount();
         }
         std::map<std::string, nunchuk::Amount> outputs;
-        outputs[addresses[i]] = total;
+        outputs[item.address] = total;
         QWarningMessage msg;
         nunchuk::Transaction tx;
         if (create) {
-            tx = nunchukiface::instance()->CreateTransaction(walletId, outputs, std::string(), coins, params.feeRate, true, std::string(), false, useScriptPath, path, msg);
+            tx = nunchukiface::instance()->CreateTransaction(walletId, outputs, std::string(), item.coins, params.feeRate, true, std::string(), false, useScriptPath, path, msg);
         } else {
-            tx = nunchukiface::instance()->DraftTransaction(walletId, outputs, coins, params.feeRate, true, std::string(), useScriptPath, path, msg);
+            tx = nunchukiface::instance()->DraftTransaction(walletId, outputs, item.coins, params.feeRate, true, std::string(), useScriptPath, path, msg);
         }
         if (!msg.isSuccess()) {
             continue;
         }
         txs.push_back(tx);
+        if (!create) {
+            plan.push_back(item);
+        }
     }
     return !txs.empty();
 }
@@ -403,7 +439,11 @@ bool cheapestSigningPath(const QString &walletId, qint64 feeRate, nunchuk::Signi
 } // namespace
 
 void ReusedAddressViewModel::prepareSeparate(const QString &walletId) {
-    if (m_separateBusy || walletId.isEmpty() || walletId != m_walletId) {
+    if (m_separateBusy || walletId.isEmpty()) {
+        return;
+    }
+    if (walletId != m_walletId) {
+        emit separateFailed(QString());
         return;
     }
     auto wallet = AppModel::instance()->walletListPtr() ? AppModel::instance()->walletListPtr()->getWalletById(walletId) : QWalletPtr();
@@ -413,6 +453,7 @@ void ReusedAddressViewModel::prepareSeparate(const QString &walletId) {
     }
     m_separateBusy = true;
     m_separateDrafts.clear();
+    m_separatePlan.clear();
     AppModel::instance()->startGetEstimatedFee();
     emit separateChanged();
     m_separateFeeRate = currentFeeRate();
@@ -428,10 +469,12 @@ void ReusedAddressViewModel::prepareSeparate(const QString &walletId) {
         m_separateBusy = false;
         if (result.ok && !result.txs.empty()) {
             m_separateDrafts = result.txs;
+            m_separatePlan = result.plan;
             emit separateChanged();
             emit separateReady();
         } else {
             m_separateDrafts.clear();
+            m_separatePlan.clear();
             emit separateChanged();
             emit separateFailed(result.message);
         }
@@ -443,13 +486,17 @@ void ReusedAddressViewModel::prepareSeparate(const QString &walletId) {
         if (params.miniscript) {
             useScriptPath = cheapestSigningPath(params.walletId, params.feeRate, path);
         }
-        result.ok = buildSeparateTransactions(params, false, useScriptPath, path, result.txs);
+        result.ok = buildSeparateTransactions(params, false, useScriptPath, path, result.txs, result.plan);
         return result;
     }));
 }
 
 void ReusedAddressViewModel::createSeparate(const QString &walletId, bool randomize, int days) {
-    if (m_separateBusy || walletId.isEmpty() || walletId != m_walletId) {
+    if (m_separateBusy || walletId.isEmpty()) {
+        return;
+    }
+    if (walletId != m_walletId) {
+        emit separateFailed(QString());
         return;
     }
     auto wallet = AppModel::instance()->walletListPtr() ? AppModel::instance()->walletListPtr()->getWalletById(walletId) : QWalletPtr();
@@ -464,6 +511,7 @@ void ReusedAddressViewModel::createSeparate(const QString &walletId, bool random
     params.feeRate = m_separateFeeRate > 0 ? m_separateFeeRate : currentFeeRate();
     params.miniscript = wallet->walletType() == static_cast<int>(nunchuk::WalletType::MINISCRIPT);
     params.inputs = separateInputs();
+    params.plan = m_separatePlan;
     const QString groupId = wallet->groupId();
     const bool isGroup = qUtils::isValidGroup(groupId);
     const bool isAssisted = wallet->isAssistedWallet();
@@ -479,6 +527,7 @@ void ReusedAddressViewModel::createSeparate(const QString &walletId, bool random
         const SeparateResult result = m_separateWatcher.result();
         m_separateBusy = false;
         m_separateDrafts.clear();
+        m_separatePlan.clear();
         emit separateChanged();
         if (!result.ok || result.txids.isEmpty()) {
             emit separateFailed(result.message);
@@ -501,7 +550,7 @@ void ReusedAddressViewModel::createSeparate(const QString &walletId, bool random
         if (params.miniscript) {
             useScriptPath = cheapestSigningPath(params.walletId, params.feeRate, path);
         }
-        result.ok = buildSeparateTransactions(params, true, useScriptPath, path, result.txs);
+        result.ok = buildSeparateTransactions(params, true, useScriptPath, path, result.txs, result.plan);
         if (!result.ok) {
             return result;
         }

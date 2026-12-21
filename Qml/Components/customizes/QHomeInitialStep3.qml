@@ -353,7 +353,7 @@ Item {
             }
         }
         QWalletWarningInfo {
-            visible: ReusedAddressViewModel.bannerVisible && !forceClose && !walletIsReplaced && !walletIsLocked
+            visible: ReusedAddressViewModel.bannerVisible && !walletIsReplaced && !walletIsLocked
                      && myRole !== "FACILITATOR_ADMIN" && myRole !== "OBSERVER"
             width: _item.width
             height: 80

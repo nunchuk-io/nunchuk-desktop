@@ -28,6 +28,11 @@ class ReusedAddressViewModel : public QObject {
     Q_PROPERTY(bool separateBusy READ separateBusy NOTIFY separateChanged)
 
   public:
+    struct SeparatePlanItem {
+        std::vector<nunchuk::UnspentOutput> coins;
+        std::string address;
+    };
+
     explicit ReusedAddressViewModel(QObject *parent = nullptr);
 
     QString walletId() const;
@@ -82,6 +87,7 @@ class ReusedAddressViewModel : public QObject {
         std::vector<nunchuk::Transaction> txs;
         bool ok{false};
         QString message;
+        std::vector<SeparatePlanItem> plan;
         QStringList txids;
         QStringList syncedTxids;
         int syncFailed{0};
@@ -90,6 +96,7 @@ class ReusedAddressViewModel : public QObject {
     static qint64 currentFeeRate();
     QFutureWatcher<SeparateResult> m_separateWatcher;
     std::vector<nunchuk::Transaction> m_separateDrafts;
+    std::vector<SeparatePlanItem> m_separatePlan;
     bool m_separateBusy{false};
     qint64 m_separateFeeRate{0};
 };
