@@ -56,9 +56,6 @@ Item {
             _separate.warned = true
             AppModel.showToast(0, STR.STR_QML_2656.arg(count), EWARNING.ERROR_MSG)
         }
-        function onSeparatePendingConflict() {
-            AppModel.showToast(0, STR.STR_QML_2650, EWARNING.ERROR_MSG)
-        }
         function onSeparateCreated(txids) {
             _confirm.close()
             _summary.close()

@@ -61,14 +61,13 @@ class ReusedAddressViewModel : public QObject {
     void separateChanged();
     void separateReady();
     void separateFailed(const QString &message);
-    void separatePendingConflict();
     void separateRandomizeFailed(const QString &message);
     void separateSyncFailed(int count);
     void separateCreated(const QStringList &txids);
 
   private:
     static QString dismissKey(const QString &walletId);
-    QSet<QString> allowedOutpoints() const;
+    std::vector<std::vector<nunchuk::UnspentOutput>> separateInputs() const;
 
     features::wallets::usecases::GetReusedAddressesUseCase m_useCase;
     QString m_walletId;
@@ -83,7 +82,6 @@ class ReusedAddressViewModel : public QObject {
         std::vector<nunchuk::Transaction> txs;
         bool ok{false};
         QString message;
-        bool pendingConflict{false};
         QStringList txids;
         QStringList syncedTxids;
         int syncFailed{0};
