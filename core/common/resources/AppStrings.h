@@ -2462,7 +2462,7 @@ class AppStrings : public QObject {
     DEFINE_STRING_PROPERTY(STR_QML_2630, "Consolidate into 1 address")
     DEFINE_STRING_PROPERTY(STR_QML_2631, "Lower fee, fewer transactions")
     DEFINE_STRING_PROPERTY(STR_QML_2632, "Move to separate addresses")
-    DEFINE_STRING_PROPERTY(STR_QML_2633, "More private. One transaction per address.")
+    DEFINE_STRING_PROPERTY(STR_QML_2633, "More private. One migration transaction per reused address.")
     DEFINE_STRING_PROPERTY(STR_QML_2634, "Check for reused addresses")
     DEFINE_STRING_PROPERTY(STR_QML_2635, "No reused addresses")
     DEFINE_STRING_PROPERTY(STR_QML_2636, "No coins in this wallet are on addresses that received bitcoin more than once.")

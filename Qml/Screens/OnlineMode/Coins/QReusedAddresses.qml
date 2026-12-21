@@ -177,9 +177,10 @@ Rectangle {
                 ]
                 delegate: Rectangle {
                     width: _menuColumn.width
-                    height: 64
+                    height: Math.max(64, _itemColumn.height + 24)
                     color: _itemMouse.containsMouse ? "#F5F5F5" : "#FFFFFF"
                     Column {
+                        id: _itemColumn
                         anchors {
                             left: parent.left
                             leftMargin: 16
@@ -192,9 +193,12 @@ Rectangle {
                             font.weight: Font.Bold
                         }
                         QLato {
+                            width: _menuColumn.width - 32
                             text: modelData.subtitle
                             font.pixelSize: 12
                             color: "#595959"
+                            wrapMode: Text.WordWrap
+                            horizontalAlignment: Text.AlignLeft
                         }
                     }
                     MouseArea {

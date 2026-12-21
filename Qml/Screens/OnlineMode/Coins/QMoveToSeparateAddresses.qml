@@ -114,7 +114,7 @@ Item {
             spacing: 16
             QLato {
                 width: parent.width
-                text: STR.STR_QML_2633
+                text: STR.STR_QML_2657
                 font.pixelSize: 16
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignLeft
