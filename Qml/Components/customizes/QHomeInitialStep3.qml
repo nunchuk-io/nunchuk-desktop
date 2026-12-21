@@ -21,6 +21,7 @@ import QtQuick
 import QtQuick.Controls
 import Qt5Compat.GraphicalEffects
 import HMIEVENTS 1.0
+import EWARNING 1.0
 import NUNCHUCKTYPE 1.0
 import QRCodeItem 1.0
 import Qt.labs.platform 1.1
@@ -359,6 +360,10 @@ Item {
             content: QSTR.STR_QML_2622
             onHyperlinkClicked: {
                 walletInfo.isViewReusedShow = true
+            }
+            onCloseWarning: {
+                ReusedAddressViewModel.dismiss(walletInfo.walletId)
+                AppModel.showToast(0, QSTR.STR_QML_2637, EWARNING.SUCCESS_MSG)
             }
         }
         }   // end topBanners
