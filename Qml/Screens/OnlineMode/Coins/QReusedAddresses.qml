@@ -255,7 +255,7 @@ Rectangle {
                     QLato {
                         text: STR.STR_QML_2623
                         font.pixelSize: 32
-                        font.weight: Font.Medium
+                        font.weight: Font.Bold
                         verticalAlignment: Text.AlignVCenter
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -343,6 +343,7 @@ Rectangle {
                                 QSingleCoinDetailDelegate {
                                 width: _group.width
                                 showCheckBox: false
+                                showArrow: true
                                 allowRightClick: false
                                 amount: coin.amount
                                 currency: RoomWalletData.unitValue

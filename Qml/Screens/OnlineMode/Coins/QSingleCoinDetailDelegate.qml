@@ -62,6 +62,7 @@ Rectangle {
     property int    horizontalMargin: 24*2
     property int    verticalMargin: 12*2
     property bool   showCheckBox: true
+    property bool   showArrow: false
 
 
     property var    walletInfo: AppModel.walletInfo
@@ -90,7 +91,7 @@ Rectangle {
                 }
             }
             Item {
-                width: parent.width - (showCheckBox ? 36 : 0)
+                width: parent.width - (showCheckBox ? 36 : 0) - (showArrow ? 36 : 0)
                 height: tagContents.height
                 MouseArea {
                     anchors.fill: parent
@@ -275,6 +276,18 @@ Rectangle {
                             }
                         }
                     }
+                }
+            }
+            QIcon {
+                visible: showArrow
+                iconSize: 24
+                source: "qrc:/Images/Images/right-arrow-dark.svg"
+                anchors.verticalCenter: parent.verticalCenter
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: coinViewClicked()
                 }
             }
         }
