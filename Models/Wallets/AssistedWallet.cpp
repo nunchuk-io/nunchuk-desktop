@@ -12,6 +12,7 @@
 #include "QThreadForwarder.h"
 #include "Servers/Byzantine.h"
 #include "Servers/Draco.h"
+#include "core/utils/StringUtils.h"
 #include "features/transactions/usecases/CancelTransactionUseCase.h"
 #include "features/transactions/usecases/CreateTransactionUseCase.h"
 #include "features/transactions/usecases/FetchCancelTransactionUseCase.h"
@@ -50,6 +51,17 @@ bool AssistedWallet::isReplaced() const {
 
 bool AssistedWallet::isAssistedWallet() const {
     return (isUserWallet() || isGroupWallet()) && !isReplaced();
+}
+
+bool AssistedWallet::isRemovableDeprecatedWallet() const {
+    if (status() != "REPLACED" || balanceSats() != 0) {
+        return false;
+    }
+    if (isGroupWallet()) {
+        const QString role = myRole();
+        return qUtils::isValidGroup(groupId()) && (role.isEmpty() || role == "MASTER");
+    }
+    return isUserWallet();
 }
 
 bool AssistedWallet::canSyncWithServer() const {
