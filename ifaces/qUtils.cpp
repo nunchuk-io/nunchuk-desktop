@@ -2297,7 +2297,7 @@ QVariantList qUtils::BuildTimelockTimeline(std::vector<int64_t> locks, int based
             valueNode = dt.toString("MM/dd/yyyy");
             if (secs > 0) {
                 locked = true;
-                const qint64 days = secs / 86400;
+                const qint64 days = secs >= 86400 ? (secs + 86399) / 86400 : 0;
                 const qint64 hours = secs / 3600;
                 if (secs <= 3600) {
                     const qint64 mins = (secs + 59) / 60;
@@ -2309,7 +2309,7 @@ QVariantList qUtils::BuildTimelockTimeline(std::vector<int64_t> locks, int based
                     valueRemaining = QString::number(days) + (days == 1 ? " day left" : " days left");
                     remainingString = QString::number(days) + (days == 1 ? " day" : " days");
                     remainingNumeric = days;
-                    needVisibleWarning = days < 7;
+                    needVisibleWarning = secs < 7 * 86400;
                 } else if (hours > 0) {
                     valueRemaining = QString::number(hours) + (hours == 1 ? " hour left" : " hours left");
                     remainingString = QString::number(hours) + (hours == 1 ? " hour" : " hours");
