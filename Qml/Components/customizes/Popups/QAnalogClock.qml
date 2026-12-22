@@ -10,6 +10,7 @@ Item {
     property int minutes: 0
     property bool interactive: true
     property bool settingHours: true  // true = setting hours, false = setting minutes
+    readonly property bool outerHour: hours >= 13 || hours === 0
     
     signal timeChanged(int newHours, int newMinutes)
     signal cancelClicked()
@@ -111,45 +112,71 @@ Item {
                 color: "white"
                 border.color: "#e0e0e0"
                 border.width: 2
+                readonly property real innerHourRadius: width / 2 - 42
+                readonly property real outerHourRadius: width / 2 - 18
+                readonly property real minuteRadius: width / 2 - 25
+                
+                component DialNumber: Rectangle {
+                    id: dialNumber
+                    property alias text: dialText.text
+                    property alias fontSize: dialText.font.pixelSize
+                    property real ringRadius: 0
+                    property real dialAngle: 0
+                    property bool selected: false
+                    width: 24
+                    height: 24
+                    radius: 12
+                    color: selected ? "#4CAF50" : "white"
+                    z: 10
+                    x: parent.width/2 + ringRadius * Math.sin(dialAngle * Math.PI / 180) - width/2
+                    y: parent.height/2 - ringRadius * Math.cos(dialAngle * Math.PI / 180) - height/2
+                    Text {
+                        id: dialText
+                        anchors.centerIn: parent
+                        color: dialNumber.selected ? "white" : "#031F2B"
+                    }
+                }
                 
                 // Hour markers (small dots) - removed to avoid overlap with numbers
                 
                 // Hour numbers (12-hour inner ring: 01-12)
                 Repeater {
                     model: 12
-                    Text {
+                    DialNumber {
+                        readonly property int value: index === 0 ? 12 : index
                         visible: analogClock.settingHours
-                        text: String(index === 0 ? 12 : index).padStart(2, '0')
-                        font.pixelSize: 14
-                        color: "#031F2B"
-                        x: parent.width/2 + (parent.width/2 - 35) * Math.sin(index * Math.PI / 6) - width/2
-                        y: parent.height/2 - (parent.height/2 - 35) * Math.cos(index * Math.PI / 6) - height/2
+                        text: String(value).padStart(2, '0')
+                        fontSize: 14
+                        ringRadius: clockFace.innerHourRadius
+                        dialAngle: index * 30
+                        selected: analogClock.hours === value
                     }
                 }
                 
                 // 24-hour numbers (outer ring: 00 at top, then 13-23)
                 Repeater {
                     model: 12
-                    Text {
+                    DialNumber {
+                        readonly property int value: index === 0 ? 0 : index + 12
                         visible: analogClock.settingHours
-                        text: String(index === 0 ? 0 : index + 12).padStart(2, '0')
-                        font.pixelSize: 12
-                        color: "#031F2B"
-                        x: parent.width/2 + (parent.width/2 - 18) * Math.sin(index * Math.PI / 6) - width/2
-                        y: parent.height/2 - (parent.height/2 - 18) * Math.cos(index * Math.PI / 6) - height/2
+                        text: String(value).padStart(2, '0')
+                        fontSize: 12
+                        ringRadius: clockFace.outerHourRadius
+                        dialAngle: index * 30
+                        selected: analogClock.hours === value
                     }
                 }
                 
                 // Minute markers (for minute setting mode)
                 Repeater {
                     model: 12
-                    Text {
+                    DialNumber {
                         visible: !analogClock.settingHours
                         text: String(index * 5).padStart(2, '0')
-                        font.pixelSize: 12
-                        color: "#031F2B"
-                        x: parent.width/2 + (parent.width/2 - 25) * Math.sin(index * Math.PI / 6) - width/2
-                        y: parent.height/2 - (parent.height/2 - 25) * Math.cos(index * Math.PI / 6) - height/2
+                        fontSize: 12
+                        ringRadius: clockFace.minuteRadius
+                        dialAngle: index * 30
+                        selected: analogClock.minutes === index * 5
                     }
                 }
                 
@@ -160,19 +187,13 @@ Item {
                     height: 8
                     radius: 4
                     color: "#4CAF50"
-                    visible: true
-                    z: 10
+                    visible: !analogClock.settingHours && analogClock.minutes % 5 !== 0
+                    z: 11
                     
-                    property real indicatorAngle: analogClock.settingHours ? 
-                                                  (analogClock.hours % 12) * 30 : 
-                                                  analogClock.minutes * 6
-                    property real indicatorRadius: analogClock.settingHours ? 
-                                                   (analogClock.hours >= 13 || analogClock.hours === 0 ? 
-                                                    clockFace.width/2 - 18 : clockFace.width/2 - 35) :
-                                                   clockFace.width/2 - 25
+                    property real indicatorAngle: analogClock.minutes * 6
                     
-                    x: clockFace.width/2 + indicatorRadius * Math.sin(indicatorAngle * Math.PI / 180) - width/2
-                    y: clockFace.height/2 - indicatorRadius * Math.cos(indicatorAngle * Math.PI / 180) - height/2
+                    x: clockFace.width/2 + clockFace.minuteRadius * Math.sin(indicatorAngle * Math.PI / 180) - width/2
+                    y: clockFace.height/2 - clockFace.minuteRadius * Math.cos(indicatorAngle * Math.PI / 180) - height/2
                     
                     Behavior on x { NumberAnimation { duration: 200 } }
                     Behavior on y { NumberAnimation { duration: 200 } }
@@ -193,7 +214,7 @@ Item {
                 Rectangle {
                     id: hourHand
                     width: 4
-                    height: (analogClock.hours >= 13 || analogClock.hours === 0 ? parent.width/2 - 18 : parent.width/2 - 35) - 20
+                    height: analogClock.outerHour ? clockFace.outerHourRadius : clockFace.innerHourRadius
                     color: analogClock.settingHours ? "#4CAF50" : "#999999"
                     radius: 2
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -216,8 +237,7 @@ Item {
                 Rectangle {
                     id: minuteHand
                     width: 3
-                    // BUGFIX: shortened so the tip stops before the minute-number ring (radius - 25), avoiding overlap.
-                    height: parent.width/2 - 25 - 20
+                    height: clockFace.minuteRadius
                     color: !analogClock.settingHours ? "#4CAF50" : "#999999"
                     radius: 1.5
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -258,11 +278,11 @@ Item {
                                 
                                 if (h >= 1 && h <= 12) {
                                     // Inner ring: hours 1-12
-                                    hourRadius = clockFace.width/2 - 35
+                                    hourRadius = clockFace.innerHourRadius
                                     hourAngle = (h === 12 ? 0 : h) * 30  // 12 is at 0 degrees
                                 } else {
                                     // Outer ring: hours 0, 13-23
-                                    hourRadius = clockFace.width/2 - 18
+                                    hourRadius = clockFace.outerHourRadius
                                     if (h === 0) {
                                         hourAngle = 0  // 00 at top
                                     } else {
@@ -318,8 +338,8 @@ Item {
                         
                         // Position calculation
                         property real ringRadius: analogClock.settingHours ? 
-                                                 (index < 12 ? clockFace.width/2 - 35 : clockFace.width/2 - 18) :
-                                                 clockFace.width/2 - 25
+                                                 (index < 12 ? clockFace.innerHourRadius : clockFace.outerHourRadius) :
+                                                 clockFace.minuteRadius
                         property real itemAngle: analogClock.settingHours ? 
                                                 (index < 12 ? index * 30 : (index - 12) * 30) :
                                                 index * 6
