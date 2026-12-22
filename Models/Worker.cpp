@@ -1951,6 +1951,12 @@ void Controller::slotFinishGetTransactionHistory(const QString wallet_id,
         if(auto trans = AppModel::instance()->transactionInfo()) {
             auto newTx = wallet.data()->transactionHistory()->getTransactionByTxid(trans->txid());
             if(newTx){
+                if (qUtils::strCompare(trans->walletId(), wallet_id) &&
+                    newTx->status() == (int)ENUNCHUCK::TransactionStatus::PENDING_SIGNATURES &&
+                    newTx->serverKeyMessage().isEmpty()) {
+                    newTx->setServerKeyMessage(trans->serverKeyMessage());
+                    newTx->setIsCosigning(trans->isCosigning());
+                }
                 AppModel::instance()->setTransactionInfo(newTx);
             }
         }
