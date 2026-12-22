@@ -71,9 +71,9 @@ QGroupWalletArea {
                         text: {
                             if (sandbox.walletType === NUNCHUCKTYPE.MINISCRIPT) {
                                 return STR.STR_QML_1801
-                            } else {
-                                return qsTr("%1/%2 %3").arg(sandbox.groupM).arg(sandbox.groupN).arg(STR.STR_QML_069)
                             }
+                            const isPreset = (sandbox.groupM === 2 && sandbox.groupN === 3) || (sandbox.groupM === 3 && sandbox.groupN === 5)
+                            return isPreset ? qsTr("%1/%2 %3").arg(sandbox.groupM).arg(sandbox.groupN).arg(STR.STR_QML_069) : STR.STR_QML_2661
                         }
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: Text.AlignLeft

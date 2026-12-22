@@ -2796,3 +2796,4 @@ var STR_QML_2658 = qsTr("These coins (%1 total) are on an address that received 
 var STR_QML_2659 = qsTr("Move to a new address")
 var STR_QML_2660 = qsTr("Reused")
 var STR_QML_2657 = qsTr("Each reused address will be moved to a new address in this wallet, keeping its value (minus fees). This takes one transaction per address and results in higher total fees.")
+var STR_QML_2661 = qsTr("Custom multisig")
