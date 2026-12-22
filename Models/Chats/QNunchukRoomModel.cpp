@@ -2694,6 +2694,12 @@ void QNunchukRoom::nunchukNoticeEvent(const RoomEvent &evt)
                                             }
                                         }
                                     }
+                                    const bool stillPending = trans
+                                            && (trans->status() == (int)ENUNCHUCK::TransactionStatus::PENDING_SIGNATURES
+                                                || trans->status() == (int)ENUNCHUCK::TransactionStatus::READY_TO_BROADCAST);
+                                    if (!stillPending) {
+                                        AppModel::instance()->startSyncWalletDb(wallet_id);
+                                    }
                                 }
                             }
                         }
