@@ -1612,11 +1612,25 @@ QString QUTXOListModel::spendableDisplay()
 
 qint64 QUTXOListModel::spendableSats()
 {
+    std::string miniscript;
+    if (auto walletList = AppModel::instance()->walletList()) {
+        if (auto wallet = walletList->getWalletById(m_wallet_id)) {
+            miniscript = wallet->nunchukWallet().get_miniscript();
+        }
+    }
+    const int chainTip = AppModel::instance()->blockHeight();
     qint64 spendable = 0;
     foreach (QUTXOPtr it, m_data) {
-        if (it && !it.data()->timeLocked()) {
-            spendable += it.data()->amountSats();
+        if (!it || it.data()->timeLocked()) {
+            continue;
         }
+        if (!miniscript.empty() && it.data()->getUnspentOutput().get_height() <= 0) {
+            int64_t maxLockValue = 0;
+            if (!qUtils::GetTimelockedCoins(miniscript, {it.data()->getUnspentOutput()}, maxLockValue, chainTip).empty()) {
+                continue;
+            }
+        }
+        spendable += it.data()->amountSats();
     }
     m_spendableSats = spendable;
     return spendable;
