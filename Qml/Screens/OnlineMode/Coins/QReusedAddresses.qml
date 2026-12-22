@@ -278,8 +278,10 @@ Rectangle {
                     top: _titleRow.bottom
                     topMargin: 12
                 }
-                text: isSingleCoin ? STR.STR_QML_2625.arg(ReusedAddressViewModel.totalDisplay + " " + RoomWalletData.unitValue)
-                                   : STR.STR_QML_2624.arg(ReusedAddressViewModel.totalDisplay + " " + RoomWalletData.unitValue)
+                readonly property string totalText: "<b>" + ReusedAddressViewModel.totalDisplay + " " + RoomWalletData.unitValue + "</b>"
+                text: isSingleCoin ? STR.STR_QML_2625
+                                   : (addressCount === 1 ? STR.STR_QML_2658.arg(totalText) : STR.STR_QML_2624.arg(totalText))
+                textFormat: Text.StyledText
                 font.pixelSize: 16
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignLeft
@@ -315,7 +317,7 @@ Rectangle {
                                 verticalCenter: parent.verticalCenter
                             }
                             text: group.address.length > 14 ? group.address.substring(0, 6) + "..." + group.address.slice(-4) : group.address
-                            font.weight: Font.Medium
+                            font.weight: Font.Bold
                             font.pixelSize: 16
                         }
                         QLato {
@@ -350,7 +352,7 @@ Rectangle {
                                 coin_note: coin.memo
                                 isLocked: coin.isLocked
                                 isChange: coin.isChange
-                                isReused: coin.isReusedAddress
+                                isReused: false
                                 coin_timelocklist: coin.timelocklist
                                 coin_timelockbase: coin.timelockbase
                                 coin_timelockCount: coin.timelockCount
@@ -386,7 +388,7 @@ Rectangle {
                     width: 420
                     text: STR.STR_QML_2636
                     font.pixelSize: 14
-                    color: "#595959"
+                    color: "#031F2B"
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -429,7 +431,7 @@ Rectangle {
                 QTextButton {
                     width: 228
                     height: 48
-                    label.text: STR.STR_QML_2629
+                    label.text: addressCount === 1 ? STR.STR_QML_2659 : STR.STR_QML_2629
                     label.font.pixelSize: 16
                     type: eTypeB
                     enabled: walletInfo.myRole !== "OBSERVER" && !walletInfo.isLocked

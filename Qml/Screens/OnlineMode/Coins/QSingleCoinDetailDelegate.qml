@@ -139,6 +139,7 @@ Rectangle {
                                 visible: isChange
                             }
                             QReusedAddressBadge {
+                                compact: true
                                 fontSize: 10
                                 visible: isReused
                             }

@@ -358,6 +358,7 @@ Item {
             width: _item.width
             height: 80
             content: QSTR.STR_QML_2622
+            linkColor: "#031F2B"
             onHyperlinkClicked: {
                 walletInfo.isViewReusedShow = true
             }
@@ -386,7 +387,7 @@ Item {
             right: parent.right
         }
         width: _item.width
-        height: Math.max(area_quickrecevied.visible ? quickReceiveCol.height : 0,
+        height: Math.max(area_quickrecevied.visible ? quickReceiveCol.height + 48*QAPP_DEVICE_HEIGHT_RATIO : 0,
                           Math.max(0, (_item.height - _bannersConsumedHeight) * 0.49))
             isAssisted: walletIsAssisted
             isHotWallet: walletKeyNeedBackup

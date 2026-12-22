@@ -22,7 +22,9 @@ import "../../../Components/customizes/Texts"
 import "../../../../localization/STR_QML.js" as STR
 
 QBadge {
-    text: STR.STR_QML_2621
+    property bool compact: false
+    text: compact ? STR.STR_QML_2660 : STR.STR_QML_2621
+    icon: compact ? "" : "qrc:/Images/Images/warning-dark.svg"
     color: "#FDEBD0"
     font.weight: Font.Medium
     fontSize: 12

@@ -42,6 +42,7 @@ bool CoinWallet::isViewReusedShow() const
 
 void CoinWallet::setIsViewReusedShow(bool newIsViewReusedShow)
 {
+    DBG_INFO << "isViewReusedShow" << m_isViewReusedShow << "->" << newIsViewReusedShow;
     if(m_isViewReusedShow == newIsViewReusedShow){
         return;
     }

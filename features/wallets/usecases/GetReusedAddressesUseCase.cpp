@@ -29,7 +29,6 @@ Result<GetReusedAddressesOutput> GetReusedAddressesUseCase::execute(const GetReu
         return Result<GetReusedAddressesOutput>::failure(msg.what(), msg.code());
     }
     for (auto &group : groups) {
-        output.addresses.append(group.address);
         QList<nunchuk::UnspentOutput> coins;
         qint64 total = 0;
         for (const auto &coin : group.coins) {
@@ -42,6 +41,7 @@ Result<GetReusedAddressesOutput> GetReusedAddressesUseCase::execute(const GetReu
         if (coins.isEmpty()) {
             continue;
         }
+        output.addresses.append(group.address);
         std::sort(coins.begin(), coins.end(), [](const nunchuk::UnspentOutput &a, const nunchuk::UnspentOutput &b) {
             return a.get_amount() > b.get_amount();
         });

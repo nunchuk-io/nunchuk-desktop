@@ -39,6 +39,7 @@ Rectangle {
     property bool  useDoItNow: false
     property bool   forceClose  : false
     property alias  content     : textContent.text
+    property alias  linkColor   : textContent.linkColor
     signal closeWarning()
     signal hyperlinkClicked()
     signal doItNow()

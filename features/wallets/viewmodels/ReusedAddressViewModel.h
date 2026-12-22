@@ -52,6 +52,7 @@ class ReusedAddressViewModel : public QObject {
 
   public slots:
     void refresh(const QString &walletId);
+    void openScreen(const QString &walletId);
     void dismiss(const QString &walletId);
     bool isDismissed(const QString &walletId) const;
     QString displayAmount(qint64 sats) const;

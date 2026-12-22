@@ -145,6 +145,22 @@ void ReusedAddressViewModel::dismiss(const QString &walletId) {
     }
 }
 
+void ReusedAddressViewModel::openScreen(const QString &walletId) {
+    if (walletId.isEmpty()) {
+        return;
+    }
+    refresh(walletId);
+    auto appModel = AppModel::instance();
+    QWalletPtr wallet = appModel->walletInfoPtr();
+    if (!wallet || wallet->walletId() != walletId) {
+        wallet = appModel->walletListPtr() ? appModel->walletListPtr()->getWalletById(walletId) : QWalletPtr();
+    }
+    DBG_INFO << "open reused screen" << walletId << (wallet ? "wallet found" : "wallet missing");
+    if (wallet) {
+        wallet->setIsViewReusedShow(true);
+    }
+}
+
 void ReusedAddressViewModel::refresh(const QString &walletId) {
     if (walletId.isEmpty()) {
         return;

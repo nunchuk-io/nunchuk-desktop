@@ -269,9 +269,7 @@ QOnScreenContentTypeA {
                         enable: myRole !== "FACILITATOR_ADMIN",
                         subMenu: null,
                         action: function(){
-                            var info = walletInfo
-                            ReusedAddressViewModel.refresh(info.walletId)
-                            info.isViewReusedShow = true
+                            ReusedAddressViewModel.openScreen(walletInfo.walletId)
                             closeTo(NUNCHUCKTYPE.CURRENT_TAB)
                         }
                     },

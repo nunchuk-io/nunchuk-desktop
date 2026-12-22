@@ -51,9 +51,6 @@ QOnScreenContentTypeB {
             id: _headerBadges
             width: parent.width
             spacing: 4
-            QReusedAddressBadge {
-                visible: utxoInfo.isReusedAddress
-            }
             QBadge {
                 text: STR.STR_QML_1413
                 border.width: 1
@@ -62,6 +59,9 @@ QOnScreenContentTypeB {
                 font.weight: Font.Medium
                 fontSize: 12
                 visible: utxoInfo.isChange
+            }
+            QReusedAddressBadge {
+                visible: utxoInfo.isReusedAddress
             }
             QBadge {
                 text: STR.STR_QML_1414
