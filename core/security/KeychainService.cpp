@@ -115,6 +115,10 @@ KeychainEntry execute(QKeychain::Job *job)
     if (!done) {
         loop.exec();
     }
+    if (!done) {
+        entry.error = QKeychain::OtherError;
+        entry.errorString = QStringLiteral("Keychain request interrupted");
+    }
     return entry;
 }
 
