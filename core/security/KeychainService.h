@@ -50,15 +50,6 @@ struct KeychainEntry {
     bool absent() const;
 };
 
-// qtkeychain's JobExecutor is a process-wide singleton that is created on
-// whichever thread first starts a Job and is neither thread-safe nor movable
-// afterwards. Every keychain call in the app therefore has to be started on one
-// and the same thread; this service owns that thread.
-//
-// The blocking read/write/remove below keep a local QEventLoop on the CALLING
-// thread, exactly like the old inline implementations did, so the caller keeps
-// processing events while it waits and re-entrancy behaves as before. Only the
-// Job itself moved.
 class KeychainService : public QObject
 {
     Q_OBJECT
@@ -79,13 +70,8 @@ private:
 
     template <typename Op>
     KeychainEntry runBlocking(Op op);
-
-    QThread *m_thread = nullptr;
 };
 
-// Runs 'work' on the keychain thread and then calls 'done' on 'receiver's
-// thread. Nothing inside 'work' may touch a QObject that lives elsewhere: keep
-// it to keychain I/O and return plain data.
 template <typename Work, typename Done>
 void keychainRunAsync(QObject *receiver, Work &&work, Done &&done)
 {

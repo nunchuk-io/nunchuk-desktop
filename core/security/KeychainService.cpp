@@ -20,6 +20,7 @@
 #include "KeychainService.h"
 
 #include "QOutlog.h"
+#include <QCoreApplication>
 
 namespace core::security {
 
@@ -43,19 +44,13 @@ bool KeychainEntry::absent() const
 
 KeychainService *KeychainService::instance()
 {
-    // Intentionally leaked, like Draco::instance(). Tearing it down at static
-    // destruction would quit() the thread that owns qtkeychain's JobExecutor
-    // while another thread can still be waiting on a job queued there.
     static KeychainService *mInstance = new KeychainService();
     return mInstance;
 }
 
 KeychainService::KeychainService()
 {
-    m_thread = new QThread();
-    m_thread->setObjectName("KeychainThread");
-    moveToThread(m_thread);
-    m_thread->start();
+    moveToThread(QCoreApplication::instance()->thread());
 }
 
 KeychainService::~KeychainService() = default;
@@ -100,9 +95,6 @@ KeychainEntry KeychainService::remove(const QString &service, const QString &key
 #ifdef USE_KEYCHAIN
 namespace {
 
-// The job must outlive the queued JobExecutor::jobFinished() that qtkeychain
-// posts when finished() is emitted from another thread, so it is heap-allocated
-// with autoDelete (deleteLater is posted after jobFinished) and never a stack object.
 KeychainEntry execute(QKeychain::Job *job)
 {
     KeychainEntry entry;

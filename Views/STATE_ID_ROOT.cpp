@@ -98,10 +98,6 @@ void EVT_STARTING_APPLICATION_ONLINEMODE_HANDLER(QVariant msg) {
         QEventProcessor::instance()->sendEvent(E::EVT_GOTO_HOME_WALLET_TAB);
         timeoutHandler(1000, []() { emit CLIENT_INSTANCE->contactsChanged(); });
     } else {
-        // The window is already on screen at this point, so the three keychain
-        // reads must not run here: they are the slowest step of startup and the
-        // GUI thread would freeze on them. The startup overlay covers the gap
-        // and every exit path below clears it.
         core::security::keychainRunAsync(
             AppModel::instance(),
             []() { return ClientController::readStayLoggedInDataBlocking(); },
