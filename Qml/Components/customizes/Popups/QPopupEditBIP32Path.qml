@@ -149,7 +149,10 @@ Popup {
                                 QText {
                                     width: 146
                                     height: 20
-                                    text: "XFP: " + singleData.singleSigner_masterFingerPrint
+                                    text: {
+                                        var cardId = singleData.single_signer_device_cardid
+                                        return cardId ? "Card ID: ••" + cardId.slice(-5).toUpperCase() : "XFP: " + singleData.singleSigner_masterFingerPrint
+                                    }
                                     color: "#595959"
                                     font.weight: Font.Normal
                                     font.capitalization: Font.AllUppercase

@@ -595,7 +595,10 @@ Item {
                     }
                     QLato {
                         width: parent.width
-                        text: "XFP: " + modelData.xfp
+                        text: {
+                            var cardId = modelData.card_id
+                            return cardId ? "Card ID: ••" + cardId.slice(-5).toUpperCase() : "XFP: " + modelData.xfp
+                        }
                         horizontalAlignment: Text.AlignLeft
                         verticalAlignment: Text.AlignVCenter
                         font.capitalization: Font.AllUppercase

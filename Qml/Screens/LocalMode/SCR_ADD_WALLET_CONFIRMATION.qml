@@ -278,7 +278,10 @@ QScreen {
                         font.pixelSize: 12
                         color: "#031F2B"
                         font.family: "Lato"
-                        text: "XFP: " + model.singleSigner_masterFingerPrint
+                        text: {
+                            var cardId = model.single_signer_device_cardid
+                            return cardId ? "Card ID: ••" + cardId.slice(-5).toUpperCase() : "XFP: " + model.singleSigner_masterFingerPrint
+                        }
                         font.capitalization: Font.AllUppercase
                     }
                     QText {

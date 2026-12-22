@@ -99,7 +99,10 @@ QOnScreenContentTypeB {
                     }
                 }
                 QLato {
-                    text: "XFP: " + (_row.key.xfp !== undefined ? _row.key.xfp : "")
+                    text: {
+                        var cardId = _row.key.card_id
+                        return cardId ? "Card ID: ••" + cardId.slice(-5).toUpperCase() : "XFP: " + (_row.key.xfp !== undefined ? _row.key.xfp : "")
+                    }
                     font.pixelSize: 12
                     font.capitalization: Font.AllUppercase
                     color: "#595959"
