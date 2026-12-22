@@ -28,7 +28,7 @@ class AssistedWallet : public SharedWallet, public Slugs
     Q_PROPERTY(QVariant     ownerPrimary                            READ ownerPrimary                                           CONSTANT)
     Q_PROPERTY(QString      slug                                    READ slug                                                   CONSTANT)
     Q_PROPERTY(bool         enableCreateChat                        READ enableCreateChat                                       CONSTANT)
-    Q_PROPERTY(bool         isLocked                                READ isLocked                                               NOTIFY groupInfoChanged)
+    Q_PROPERTY(bool         isLocked                                READ isLocked                                               NOTIFY isLockedChanged)
     Q_PROPERTY(QString      walletAliasName                         READ walletAliasName                                        NOTIFY walletChanged)
     Q_PROPERTY(bool         isHoneyBadger                           READ isHoneyBadger                                          CONSTANT)
     Q_PROPERTY(bool         isIronHand                              READ isIronHand                                             CONSTANT)
@@ -117,6 +117,7 @@ private:
 signals:
     void isAssistedWalletChanged();
     void groupInfoChanged();
+    void isLockedChanged();
     void aliasMembersChanged();
     void isByzantineGuardianChanged();
 private:

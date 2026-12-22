@@ -31,6 +31,9 @@ void AssistedWallet::convert(const nunchuk::Wallet w) {
     serverKeyPtr();
     inheritancePlanPtr();
     QGroupDashboardPtr dash = dashboard();
+    if (dash) {
+        connect(dash.data(), &QGroupDashboard::groupInfoChanged, this, &AssistedWallet::isLockedChanged, Qt::UniqueConnection);
+    }
     if (dash && dash->myInfo().isEmpty()) {
         if (isReplaced()) {
             dash->GetMemberInfo();
