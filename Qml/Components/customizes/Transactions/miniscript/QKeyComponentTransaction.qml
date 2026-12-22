@@ -72,8 +72,8 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                 }
                 QLato {
-                    width: actionWidth > 0 ? Math.max(0, Math.min(implicitWidth, column.width - 24 - firstLineText.paintedWidth - 4 - actionWidth - 8)) : implicitWidth
-                    elide: (actionWidth > 0 && width < implicitWidth) ? Text.ElideRight : Text.ElideNone
+                    width: (actionWidth > 0 || nfcBadge.visible) ? Math.max(0, Math.min(implicitWidth, column.width - 24 - firstLineText.paintedWidth - 4 - (actionWidth > 0 ? actionWidth + 8 : 36) - (nfcBadge.visible ? nfcBadge.width + 4 : 0))) : implicitWidth
+                    elide: width < implicitWidth ? Text.ElideRight : Text.ElideNone
                     height: 20
                     text: {
                         if(miniscript.keyObj !== null && miniscript.keyObj !== undefined) {
@@ -87,6 +87,23 @@ Item {
                     font.weight: Font.Normal
                     horizontalAlignment: Text.AlignLeft
                     verticalAlignment: Text.AlignVCenter
+                }
+                Rectangle {
+                    id: nfcBadge
+                    width: nfcText.width + 10
+                    height: 16
+                    radius: 8
+                    color: "#EAEAEA"
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: (miniscript.keyObj !== null) && (miniscript.keyObj !== undefined)
+                             && [NUNCHUCKTYPE.NFC, NUNCHUCKTYPE.COLDCARD_NFC, NUNCHUCKTYPE.SATOCHIP_NFC, NUNCHUCKTYPE.PORTAL_NFC].indexOf(miniscript.keyObj.single_signer_type) >= 0
+                    QLato {
+                        id: nfcText
+                        anchors.centerIn: parent
+                        text: "NFC"
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                    }
                 }
             }
         
