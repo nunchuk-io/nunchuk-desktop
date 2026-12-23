@@ -255,7 +255,6 @@ QJsonArray MiniscriptTransaction::processCheckedBoxes(const QJsonArray &tree, co
                     if (checkeds.contains(parentPath)) {
                         node["hasCheckBox"] = false;
                         node["checked"] = false;
-                        node["enable"] = false;
                     }                    
                 } break;
                 case nunchuk::ScriptNode::Type::THRESH: {
