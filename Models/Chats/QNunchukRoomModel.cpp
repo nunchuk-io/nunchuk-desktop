@@ -2625,6 +2625,19 @@ void QNunchukRoom::nunchukConsumeSyncEvent(const RoomEvent &evt)
     }
 }
 
+static void scheduleSyncWalletDb(const QString &wallet_id)
+{
+    static QSet<QString> scheduled;
+    if (scheduled.contains(wallet_id)) {
+        return;
+    }
+    scheduled.insert(wallet_id);
+    QTimer::singleShot(500, AppModel::instance(), [wallet_id]() {
+        scheduled.remove(wallet_id);
+        AppModel::instance()->startSyncWalletDb(wallet_id);
+    });
+}
+
 void QNunchukRoom::nunchukNoticeEvent(const RoomEvent &evt)
 {
     if (CLIENT_INSTANCE->isNunchukLoggedIn() && CLIENT_INSTANCE->isMatrixLoggedIn()) {
@@ -2698,7 +2711,7 @@ void QNunchukRoom::nunchukNoticeEvent(const RoomEvent &evt)
                                             && (trans->status() == (int)ENUNCHUCK::TransactionStatus::PENDING_SIGNATURES
                                                 || trans->status() == (int)ENUNCHUCK::TransactionStatus::READY_TO_BROADCAST);
                                     if (!stillPending) {
-                                        AppModel::instance()->startSyncWalletDb(wallet_id);
+                                        scheduleSyncWalletDb(wallet_id);
                                     }
                                 }
                             }
