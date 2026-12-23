@@ -76,7 +76,10 @@ Rectangle {
             QSignaturesBlock {
                 id: signatures
                 visible: (transactionInfo.status === NUNCHUCKTYPE.PENDING_SIGNATURES)
+                         && transactionInfo.m > 0
+                         && !transactionInfo.isScriptPath
                 anchors.horizontalCenter: parent.horizontalCenter
+                pendingSignature: visible ? transactionInfo.pendingSignatures : 0
             }
         }
     }

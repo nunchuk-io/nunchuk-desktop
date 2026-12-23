@@ -270,7 +270,9 @@ int main(int argc, char* argv[])
     OurApplication appNunchuk(argc, argv);
 
     startupMark("QApplication created");
+#ifndef Q_OS_MACOS
     appNunchuk.setWindowIcon(QIcon(":/Images/Images/logo-app.svg"));
+#endif
     appNunchuk.setApplicationDisplayName(QString("%1 %2").arg("Nunchuk").arg(appNunchuk.applicationVersion()));
 
     // Connected before any singleton exists, so this is the FIRST aboutToQuit

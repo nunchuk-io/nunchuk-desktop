@@ -41,6 +41,7 @@ Rectangle {
     border.width: isFocused ? 2 : 1
     border.color: isFocused ? "#031F2B" : "#DEDEDE"
     property bool isFocused: false
+    property bool showDerivationPath: false
     width: 500
     implicitHeight: miniscriptContainer.childrenRect.height + 16 + 8
     signal selectedClicked()
@@ -75,8 +76,12 @@ Rectangle {
         Component {
             id: keyPathDelegate
             QKeyComponentTransaction {
-                height: 58
+                height: showDerivationPath ? 76 : 58
                 width: dlg.width
+                showDerivationPath: dlg.showDerivationPath
+                                    && itemData.single_signer_type !== NUNCHUCKTYPE.SERVER
+                                    && itemData.single_signer_type !== NUNCHUCKTYPE.PLATFORM
+                                    && !!itemData.singleSigner_derivationPath
                 property var miniscript: modelData
                 property var itemData: modelData.keyObj
                 signerData {
@@ -103,6 +108,7 @@ Rectangle {
             QMiniscriptPolicesTransactionDelegate {
                 width: dlg.width
                 miniscript: modelData
+                showDerivationPath: dlg.showDerivationPath
             }
         }
     }

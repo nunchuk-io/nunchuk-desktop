@@ -33,6 +33,14 @@ import "../../../../../localization/STR_QML.js" as STR
 
 Item {
     property bool isTransaction : false
+
+    function fittedPixelSize(availableWidth) {
+        if (titleMetrics.advanceWidth <= 0 || availableWidth <= 0) {
+            return 16
+        }
+        return Math.max(12, Math.min(16, Math.floor(16 * (availableWidth - 1) / titleMetrics.advanceWidth)))
+    }
+
     Row {
         id: rowContent
         anchors.fill: parent
@@ -66,12 +74,19 @@ Item {
                     horizontalAlignment: Text.AlignLeft
                     verticalAlignment: Text.AlignVCenter
                 }
+                TextMetrics {
+                    id: titleMetrics
+                    font.family: "Lato"
+                    font.weight: Font.Normal
+                    font.pixelSize: 16
+                    text: getTitle()
+                }
                 QLato {
                     width: parent.width - firstLine.paintedWidth - 4
                     // height: isTransaction ? 40 : 20
                     text: getTitle()
                     font.weight: Font.Normal
-                    font.pixelSize: (!isTransaction && miniscript.lockType === ScriptNodeHelper.TimelockBased.TIME_LOCK) ? 12 : 16
+                    font.pixelSize: isTransaction ? fittedPixelSize(width) : (miniscript.lockType === ScriptNodeHelper.TimelockBased.TIME_LOCK ? 12 : 16)
                     horizontalAlignment: Text.AlignLeft
                     verticalAlignment: Text.AlignVCenter
                     lineHeight: 20

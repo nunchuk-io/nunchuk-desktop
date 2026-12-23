@@ -102,6 +102,7 @@ QOnScreenContentTypeA {
             QKeyPathTransactionDelegate {
                 visible: walletInfo.keypaths.length > 0
                 isFocused: selectPath === "keypath"
+                showDerivationPath: true
                 onSelectedClicked: {
                     selectPath = "keypath"
                 }
@@ -112,6 +113,7 @@ QOnScreenContentTypeA {
             }
             QScriptPathTransactionDelegate {
                 hasEstimatedFee: false
+                showDerivationPath: true
                 isFocused: selectPath === "scriptpath"
                 onSelectedClicked: {
                     selectPath = "scriptpath"

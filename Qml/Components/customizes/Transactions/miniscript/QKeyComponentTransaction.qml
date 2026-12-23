@@ -35,6 +35,7 @@ import "../../../../../localization/STR_QML.js" as STR
 Item {
     property alias signerData: dataSingle
     property int actionWidth: 0
+    property bool showDerivationPath: false
     QSingleSignerData {
         id: dataSingle
     }
@@ -122,6 +123,15 @@ Item {
                 horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignVCenter
                 font.capitalization: Font.AllUppercase
+                font.pixelSize: 12
+            }
+            QLato {
+                width: parent.width
+                visible: showDerivationPath
+                text: showDerivationPath ? qsTr("BIP32 path: %1").arg(miniscript.keyObj.singleSigner_derivationPath) : ""
+                color: "#757575"
+                horizontalAlignment: Text.AlignLeft
+                verticalAlignment: Text.AlignVCenter
                 font.pixelSize: 12
             }
             QLato {

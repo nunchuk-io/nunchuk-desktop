@@ -83,6 +83,7 @@ void EVT_HOME_WALLET_SELECTED_HANDLER(QVariant msg) {
             DBG_WARN << "Ignoring stale wallet selection";
             return;
         }
+        AppModel::instance()->clearPendingWalletId();
         AppModel::instance()->setWalletListCurrentIndex(index);
         QString myRole = AppModel::instance()->walletInfo() && AppModel::instance()->walletInfo()->dashboard()
                              ? AppModel::instance()->walletInfo()->dashboard()->myRole()
@@ -112,6 +113,7 @@ void EVT_HOME_WALLET_SELECTED_HANDLER(QVariant msg) {
             DBG_WARN << "Ignoring stale wallet dashboard selection";
             return;
         }
+        AppModel::instance()->clearPendingWalletId();
         QGroupWallets::instance()->dashboard(group_id, wallet_id);
         AppModel::instance()->setWalletListCurrentIndex(index);
     } else if (qUtils::strCompare(type, "deny")) {

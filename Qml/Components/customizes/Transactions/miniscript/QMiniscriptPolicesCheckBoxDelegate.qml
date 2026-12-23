@@ -33,7 +33,6 @@ import "../../../../Components/customizes/Wallets/miniscript"
 import "../../../../../localization/STR_QML.js" as STR
 
 QMiniscriptPolicesTransactionDelegate {
-    useDerivationPath: false
     signal boxClicked(var path, var checked)
     Loader {
         id: checkBoxLoader

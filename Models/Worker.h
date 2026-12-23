@@ -191,6 +191,9 @@ private:
     static Worker *mInstance;
     WorkerCreateMasterSignerResult createMasterSigner(const WorkerCreateMasterSignerData &data);
     WorkerScanDevicesResult scanDevices(const WorkerScanDevicesData &data);
+    bool reloadWallets(QWarningMessage &msg);
+    std::map<std::string, nunchuk::GroupWalletConfig> m_groupWalletConfigs;
+    quint64 m_groupWalletConfigsToken {0};
 public slots:
     void slotStartCreateMasterSigner(const WorkerCreateMasterSignerData &data);
 
@@ -367,9 +370,13 @@ signals:
 
     void finishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners);
 
-    void finishReloadWallets(std::vector<nunchuk::Wallet> wallets);
+    void finishReloadWallets(std::vector<nunchuk::Wallet> wallets,
+                             std::map<std::string, nunchuk::GroupWalletConfig> configs,
+                             quint64 token);
 
-    void finishReloadGroupWallets(std::vector<nunchuk::Wallet> wallets);
+    void finishReloadGroupWallets(std::vector<nunchuk::Wallet> wallets,
+                                  std::map<std::string, nunchuk::GroupWalletConfig> configs,
+                                  quint64 token);
 
     void prepareSyncWalletDb(const QString &wallet_id,
                              nunchuk::Wallet wallet,
@@ -528,9 +535,13 @@ public slots:
 
     void slotFinishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners);
 
-    void slotFinishReloadWallets(std::vector<nunchuk::Wallet> wallets);
+    void slotFinishReloadWallets(std::vector<nunchuk::Wallet> wallets,
+                                 std::map<std::string, nunchuk::GroupWalletConfig> configs,
+                                 quint64 token);
 
-    void slotFinishReloadGroupWallets(std::vector<nunchuk::Wallet> wallets);
+    void slotFinishReloadGroupWallets(std::vector<nunchuk::Wallet> wallets,
+                                      std::map<std::string, nunchuk::GroupWalletConfig> configs,
+                                      quint64 token);
 
     void slotApplySyncWalletSnapshot(const QString &wallet_id,
                                      nunchuk::Wallet wallet,

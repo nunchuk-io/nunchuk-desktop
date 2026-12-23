@@ -156,6 +156,10 @@ public:
 
     int walletListCurrentIndex() const;
     void setWalletListCurrentIndex(int index, bool force = false);
+    void selectWalletWhenReady(const QString &wallet_id, bool force = false);
+    QString pendingWalletId() const;
+    void clearPendingWalletId();
+    void setWalletListLoaded(bool loaded);
 
     int blockHeight() const;
     void setBlockHeight(int chainTip);
@@ -276,6 +280,8 @@ private:
     QTransactionListModelPtr m_transactionPending;
     QDestinationListModelPtr m_destinationList;
     int                 m_walletListCurrentIndex;
+    QString             m_pendingWalletId;
+    bool                m_walletListLoaded {false};
     int                 m_blockheight;
     int                 m_addSignerStep;
     int                 m_addSignerPercentage;

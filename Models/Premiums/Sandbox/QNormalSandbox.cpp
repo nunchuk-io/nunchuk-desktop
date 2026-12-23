@@ -178,6 +178,7 @@ int QNormalSandbox::userCount() const
 
 void QNormalSandbox::setUserCount(int number)
 {
+    number = qMax(1, number);
     if (number != m_userCount) {
         m_userCount = number;
         emit groupSandboxChanged();
@@ -685,6 +686,7 @@ void QNormalSandbox::slotFinishSandboxWallet(const QString &wallet_id, bool reqC
 {
     if (!wallet_id.isEmpty() && !isReplace()) {
         bridge::nunchukSetSelectedWallet(wallet_id);
+        AppModel::instance()->selectWalletWhenReady(wallet_id, true);
     }
     QSharedWallets::instance()->GetAllGroups();
     if (reqClose) {

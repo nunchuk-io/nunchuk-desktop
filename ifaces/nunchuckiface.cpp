@@ -69,14 +69,30 @@ int nunchukiface::nunchukMode() const
     return nunchukMode_;
 }
 
+std::uint64_t nunchukiface::instanceToken() const
+{
+    const int mode = nunchukMode();
+    if (mode < LOCAL_MODE || mode > ONLINE_MODE) {
+        return 0;
+    }
+    return instance_generation_[mode].load() * 2 + mode;
+}
+
+void nunchukiface::invalidateInstanceToken(int mode)
+{
+    ++instance_generation_[mode];
+}
+
 void nunchukiface::makeNunchukInstance(const nunchuk::AppSettings& appsettings,
                                        const std::string& passphrase,
                                        QWarningMessage& msg)
 {
+    invalidateInstanceToken(LOCAL_MODE);
     nunchuk_instance_[LOCAL_MODE].reset();
     nunchuk_instance_[LOCAL_MODE] = NULL;
     try {
         nunchuk_instance_[LOCAL_MODE] = nunchuk::MakeNunchuk(appsettings, passphrase);
+        invalidateInstanceToken(LOCAL_MODE);
         if(nunchuk_instance_[LOCAL_MODE]){
             this->registerCallback();
         }
@@ -99,10 +115,12 @@ void nunchukiface::makeNunchukInstanceForAccount(const nunchuk::AppSettings &app
                                                  QWarningMessage &msg)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    invalidateInstanceToken(ONLINE_MODE);
     nunchuk_instance_[ONLINE_MODE].reset();
     nunchuk_instance_[ONLINE_MODE] = NULL;
     try {
         nunchuk_instance_[ONLINE_MODE] = nunchuk::MakeNunchukForAccount(appsettings, passphrase, account);
+        invalidateInstanceToken(ONLINE_MODE);
         if(nunchuk_instance_[ONLINE_MODE]){
             this->registerCallback();
         }
@@ -2444,6 +2462,7 @@ void nunchukiface::stopInstance(int mode)
     // background GetDevices() call is still waiting on it (e.g. during sign-out), crashing
     // in boost::process::child::wait().
     std::lock_guard<std::mutex> lock(s_getDevicesMutex);
+    invalidateInstanceToken(mode);
     if(nunchuk_instance_[mode]){
         try {
             nunchuk_instance_[mode]->KillHwiProcess();
@@ -2460,6 +2479,8 @@ void nunchukiface::stopAllInstance()
     killHwiProcessAllInstance();
     // Same lock as stopInstance(): don't reset while GetDevices() may still be running.
     std::lock_guard<std::mutex> lock(s_getDevicesMutex);
+    invalidateInstanceToken(LOCAL_MODE);
+    invalidateInstanceToken(ONLINE_MODE);
     nunchuk_instance_[LOCAL_MODE].reset();
     nunchuk_instance_[LOCAL_MODE] = NULL;
     nunchuk_instance_[ONLINE_MODE].reset();

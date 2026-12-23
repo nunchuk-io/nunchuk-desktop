@@ -18,7 +18,11 @@ void SandboxWallet::convert(const nunchuk::Wallet w) {
     AssistedWallet::convert(w); 
     QMetaObject::invokeMethod(this, [this]{
         m_isSandboxWallet = AppModel::instance()->groupWalletList()->containsId(walletId());
-        GetGroupWalletConfig();
+        if (m_configPreloaded) {
+            m_configPreloaded = false;
+        } else {
+            GetGroupWalletConfig();
+        }
         startGetNumberOnline();
     }, Qt::DirectConnection);
 }
@@ -130,6 +134,12 @@ void SandboxWallet::GetGroupWalletConfig()
         m_nunchukConfig = config;
         emit walletConfigChanged();
     }
+}
+
+void SandboxWallet::preloadGroupWalletConfig(const nunchuk::GroupWalletConfig &config)
+{
+    m_nunchukConfig = config;
+    m_configPreloaded = true;
 }
 
 nunchuk::GroupWalletConfig SandboxWallet::nunchukConfig() const {

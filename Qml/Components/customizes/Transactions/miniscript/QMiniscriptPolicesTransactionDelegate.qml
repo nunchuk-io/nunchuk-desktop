@@ -33,11 +33,22 @@ import "../../../../Components/customizes/Wallets/miniscript"
 import "../../../../../localization/STR_QML.js" as STR
 
 QMiniscriptPolicesDelegate {
-    useDerivationPath: false
+    id: transactionDelegate
+    useDerivationPath: showDerivationPath && hasDerivationPath(itemData)
+    property bool showDerivationPath: false
     property var itemData: miniscript.keyObj
+
+    function hasDerivationPath(keyObj) {
+        return keyObj !== null && keyObj !== undefined
+                && keyObj.single_signer_type !== NUNCHUCKTYPE.SERVER
+                && keyObj.single_signer_type !== NUNCHUCKTYPE.PLATFORM
+                && !!keyObj.singleSigner_derivationPath
+    }
+
     Component {
         id: keyCoponent
         QKeyComponentTransaction {
+            showDerivationPath: transactionDelegate.useDerivationPath
             signerData {
                 single_name: itemData.singleSigner_name
                 single_type: itemData.single_signer_type

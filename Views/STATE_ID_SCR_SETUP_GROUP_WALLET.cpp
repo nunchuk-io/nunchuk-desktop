@@ -69,11 +69,7 @@ void EVT_SETUP_GROUP_WALLET_ENTER_HANDLER(QVariant msg) {
                         QEventProcessor::instance()->sendEvent(E::EVT_ONS_CLOSE_ALL_REQUEST);
                         QString msg_name = QString("%1 has been successfully recovered").arg(sandbox->groupName());
                         AppModel::instance()->showToast(0, msg_name, EWARNING::WarningType::SUCCESS_MSG);
-                        timeoutHandler(1000,[w](){
-                            int lastIndex = AppModel::instance()->walletList()->getWalletIndexById(w->walletId());
-                            lastIndex = max(0, lastIndex);
-                            AppModel::instance()->setWalletListCurrentIndex(lastIndex, true);
-                        });
+                        AppModel::instance()->selectWalletWhenReady(w->walletId(), true);
                     } else {
                         AppModel::instance()->showToast(msg.code(), msg.what(), (EWARNING::WarningType)msg.type());
                     }

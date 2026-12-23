@@ -164,7 +164,7 @@ Item {
                 }
             }
             case ScriptNodeHelper.Type.HASH160: return "Hash160"
-            case ScriptNodeHelper.Type.HASH256: return "Sha256"
+            case ScriptNodeHelper.Type.HASH256: return "Hash256"
             case ScriptNodeHelper.Type.RIPEMD160: return "Ripemd160"
             case ScriptNodeHelper.Type.SHA256: return "Sha256"
             case ScriptNodeHelper.Type.AND: return "AND"

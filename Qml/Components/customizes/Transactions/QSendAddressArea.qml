@@ -127,7 +127,10 @@ Rectangle {
             }
             QSignaturesBlock {
                 id: signatures
-                visible: !isDummy && (transactionInfo.status === NUNCHUCKTYPE.PENDING_SIGNATURES)
+                visible: !isDummy
+                         && (transactionInfo.status === NUNCHUCKTYPE.PENDING_SIGNATURES)
+                         && transactionInfo.m > 0
+                         && !transactionInfo.isScriptPath
                 anchors.horizontalCenter: parent.horizontalCenter
                 pendingSignature: isDummy? _sendAddressArea.pendingSignature : transactionInfo.pendingSignatures
             }

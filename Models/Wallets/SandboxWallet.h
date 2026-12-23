@@ -36,6 +36,7 @@ class SandboxWallet : public AssistedWallet {
 
     // Groupwallet
     void GetGroupWalletConfig();
+    void preloadGroupWalletConfig(const nunchuk::GroupWalletConfig &config);
     nunchuk::GroupWalletConfig nunchukConfig() const;
     int numberOnline();
     void setNumberOnline(int number);
@@ -80,6 +81,7 @@ class SandboxWallet : public AssistedWallet {
     // Groupwallet
     QGroupSandboxPtr m_sandbox;
     nunchuk::GroupWalletConfig m_nunchukConfig;
+    bool m_configPreloaded{false};
     QGroupMessageModelPtr m_conversations;
 
     QJsonArray m_replaceGroups{};

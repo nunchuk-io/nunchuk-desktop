@@ -129,6 +129,7 @@ void EVT_HOME_SHARED_WL_SEND_REQUEST_HANDLER(QVariant msg) {
         QString wallet_id = CLIENT_CURRENTROOM->roomWallet()->get_wallet_id();
         int index = AppModel::instance()->walletList()->getWalletIndexById(wallet_id);
         if(index != -1){
+            AppModel::instance()->clearPendingWalletId();
             AppModel::instance()->setWalletListCurrentIndex(index);
         }
     }

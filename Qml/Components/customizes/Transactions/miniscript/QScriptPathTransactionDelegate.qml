@@ -43,6 +43,7 @@ Rectangle {
     property bool hasEstimatedFee: true
     property bool isFocused: true
     property bool hasTag: true
+    property bool showDerivationPath: false
     width: 500
     implicitHeight: columnMiniscript.childrenRect.height + 8 + 16 + (hasTag ? (8 + 16) : 0) + (hasEstimatedFee ? 56 : 0)
     signal selectedClicked()
@@ -75,6 +76,7 @@ Rectangle {
                 delegate: QMiniscriptPolicesTransactionDelegate {
                     width: dlg.width
                     miniscript: modelData
+                    showDerivationPath: dlg.showDerivationPath
                 }
             }
         }

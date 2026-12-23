@@ -290,7 +290,11 @@ QWalletListModelPtr nunchukGetWallets();
 
 std::vector<nunchuk::Wallet> nunchukGetOriginWallets(QWarningMessage &msg);
 
-QWalletListModelPtr nunchukConvertWallets(std::vector<nunchuk::Wallet> list);
+quint64 nunchukInstanceToken();
+void setGroupWalletReloadNeeded(bool needed);
+
+QWalletListModelPtr nunchukConvertWallets(std::vector<nunchuk::Wallet> list,
+                                          const std::map<std::string, nunchuk::GroupWalletConfig> &configs);
 
 QWalletPtr convertWallet(const nunchuk::Wallet &wallet);
 

@@ -815,6 +815,34 @@ void AppModel::setWalletListCurrentIndex(int index, bool force)
     emit QGroupWallets::instance()->dashboardInfoChanged();
 }
 
+void AppModel::selectWalletWhenReady(const QString &wallet_id, bool force)
+{
+    m_pendingWalletId = wallet_id;
+    timeoutHandler(1000, [this, wallet_id, force]() {
+        if (m_pendingWalletId != wallet_id || !m_walletList || !m_walletList->containsId(wallet_id)) {
+            return;
+        }
+        bridge::nunchukSetSelectedWallet(wallet_id);
+        clearPendingWalletId();
+        setWalletListCurrentIndex(m_walletList->getWalletIndexById(wallet_id), force);
+    });
+}
+
+QString AppModel::pendingWalletId() const
+{
+    return m_pendingWalletId;
+}
+
+void AppModel::clearPendingWalletId()
+{
+    m_pendingWalletId.clear();
+}
+
+void AppModel::setWalletListLoaded(bool loaded)
+{
+    m_walletListLoaded = loaded;
+}
+
 AppModel *AppModel::instance() {
     static AppModel mInstance;
     return &mInstance;
@@ -919,6 +947,8 @@ void AppModel::requestClearData()
     // Security Question keeps a request snapshot across authorization screens.
     // Clear only that scoped context before wallets disappear on logout/account switch.
     QWalletServicesTag::instance()->keyRecoveryPtr()->resetSecurityQuestionUpdate();
+    clearPendingWalletId();
+    setWalletListLoaded(false);
     if(walletList()){
         walletList()->cleardata();
     }
@@ -942,7 +972,7 @@ void AppModel::requestClearData()
 void AppModel::requestOnboarding()
 {
     timeoutHandler(1000,[=, this]{
-        if (QGuestMigration::instance()->deferOnboarding()) {
+        if (QGuestMigration::instance()->deferOnboarding() || !m_walletListLoaded) {
             return;
         }
         if (CLIENT_INSTANCE->isSubscribed() || QGroupWallets::instance()->existGroupPending() || AppModel::instance()->walletListPtr()->existGroupWallet()) {

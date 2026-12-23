@@ -788,18 +788,79 @@ void Worker::slotStartMultiDeviceSync(const WorkerMultiDeviceSyncData &data)
     }
 }
 
+bool Worker::reloadWallets(QWarningMessage &msg)
+{
+    const quint64 token = bridge::nunchukInstanceToken();
+    if (!nunchukiface::instance()->hasInstance(bridge::nunchukCurrentMode())) {
+        return false;
+    }
+    const auto isCancelled = [token]() {
+        return QThread::currentThread()->isInterruptionRequested() || token != bridge::nunchukInstanceToken();
+    };
+
+    const auto isServiceNotReady = [](const QWarningMessage &warning) {
+        return warning.code() == nunchuk::GroupException::NOT_ENABLED
+                || warning.code() == nunchuk::GroupException::WALLET_NOT_FOUND;
+    };
+    if (m_groupWalletConfigsToken != token) {
+        m_groupWalletConfigsToken = token;
+        m_groupWalletConfigs.clear();
+    }
+
+    constexpr qint64 slowFailureMs = 3000;
+    bool networkUnavailable = false;
+    QWarningMessage groupMsg;
+    std::map<std::string, nunchuk::GroupWalletConfig> configs;
+    for (const nunchuk::Wallet &wallet : bridge::nunchukGetOriginGroupWallets(groupMsg)) {
+        if (isCancelled()) {
+            return false;
+        }
+        const std::string walletId = wallet.get_id();
+        configs[walletId] = m_groupWalletConfigs[walletId];
+        if (networkUnavailable) {
+            continue;
+        }
+        QElapsedTimer timer;
+        timer.start();
+        QWarningMessage configMsg;
+        nunchuk::GroupWalletConfig config = bridge::GetGroupWalletConfig(walletId, configMsg);
+        if (isServiceNotReady(configMsg)) {
+            bridge::setGroupWalletReloadNeeded(true);
+            configMsg.resetWarningMessage();
+            config = bridge::GetGroupWalletConfig(walletId, configMsg);
+        }
+        if ((int)EWARNING::WarningType::NONE_MSG == configMsg.type()) {
+            m_groupWalletConfigs[walletId] = config;
+            configs[walletId] = config;
+        } else {
+            networkUnavailable = timer.elapsed() > slowFailureMs;
+        }
+    }
+
+    std::vector<nunchuk::Wallet> group_wallets = bridge::nunchukGetOriginGroupWallets(msg);
+    if (isCancelled()) {
+        return false;
+    }
+    if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
+        emit finishReloadGroupWallets(group_wallets, configs, token);
+    }
+
+    std::vector<nunchuk::Wallet> wallets = bridge::nunchukGetOriginWallets(msg);
+    if (isCancelled()) {
+        return false;
+    }
+    if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
+        emit finishReloadWallets(wallets, configs, token);
+    }
+    return true;
+}
+
 void Worker::slotStartReloadUserDb()
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
     QWarningMessage msg;
-    std::vector<nunchuk::Wallet> group_wallets = bridge::nunchukGetOriginGroupWallets(msg);
-    if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadGroupWallets(group_wallets);
-    }
-
-    std::vector<nunchuk::Wallet> wallets = bridge::nunchukGetOriginWallets(msg);
-    if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadWallets(wallets);
+    if (!reloadWallets(msg)) {
+        return;
     }
 
     std::vector<nunchuk::MasterSigner> masters = bridge::nunchukGetOriginMasterSigners(msg);
@@ -816,15 +877,7 @@ void Worker::slotStartReloadWallets()
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
     QWarningMessage msg;
-    std::vector<nunchuk::Wallet> group_wallets = bridge::nunchukGetOriginGroupWallets(msg);
-    if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadGroupWallets(group_wallets);
-    }
-
-    std::vector<nunchuk::Wallet> wallets = bridge::nunchukGetOriginWallets(msg);
-    if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadWallets(wallets);
-    }
+    reloadWallets(msg);
 }
 
 void Worker::slotStartReloadMasterSigners()
@@ -1818,6 +1871,7 @@ void Controller::slotFinishCreateWallet(nunchuk::Wallet ret,
         }
         DBG_INFO << replaceFree;
         if(-1 != index && replaceFree == false){
+            AppModel::instance()->clearPendingWalletId();
             AppModel::instance()->setWalletListCurrentIndex(index);
         }
         if (type == (int)EWARNING::WarningType::NONE_MSG) {
@@ -2074,13 +2128,25 @@ void Controller::slotFinishReloadRemoteSigners(std::vector<nunchuk::SingleSigner
     }
 }
 
-void Controller::slotFinishReloadWallets(std::vector<nunchuk::Wallet> wallets)
+void Controller::slotFinishReloadWallets(std::vector<nunchuk::Wallet> wallets,
+                                         std::map<std::string, nunchuk::GroupWalletConfig> configs,
+                                         quint64 token)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
-    QWalletListModelPtr ret = bridge::nunchukConvertWallets(wallets);
+    if (token != bridge::nunchukInstanceToken()) {
+        return;
+    }
+    QWalletListModelPtr ret = bridge::nunchukConvertWallets(wallets, configs);
     if(ret){
         AppModel::instance()->setWalletList(ret);
-        const QString lastWalletId = bridge::nunchukGetSelectedWallet();
+        AppModel::instance()->setWalletListLoaded(true);
+        const QString pendingWalletId = AppModel::instance()->pendingWalletId();
+        const bool hasPendingWallet = !pendingWalletId.isEmpty() && ret->containsId(pendingWalletId);
+        if (hasPendingWallet) {
+            bridge::nunchukSetSelectedWallet(pendingWalletId);
+            AppModel::instance()->clearPendingWalletId();
+        }
+        const QString lastWalletId = hasPendingWallet ? pendingWalletId : bridge::nunchukGetSelectedWallet();
         int lastIndex = -1;
         if (ret->rowCount() > 0) {
             lastIndex = lastWalletId.isEmpty()
@@ -2105,10 +2171,15 @@ void Controller::slotFinishReloadWallets(std::vector<nunchuk::Wallet> wallets)
     }
 }
 
-void Controller::slotFinishReloadGroupWallets(std::vector<nunchuk::Wallet> wallets)
+void Controller::slotFinishReloadGroupWallets(std::vector<nunchuk::Wallet> wallets,
+                                              std::map<std::string, nunchuk::GroupWalletConfig> configs,
+                                              quint64 token)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
-    QWalletListModelPtr ret = bridge::nunchukConvertWallets(wallets);
+    if (token != bridge::nunchukInstanceToken()) {
+        return;
+    }
+    QWalletListModelPtr ret = bridge::nunchukConvertWallets(wallets, configs);
     if(ret){
         ret.data()->updateIsSandboxWallet(true);
         AppModel::instance()->setGroupWalletList(ret);
@@ -2247,6 +2318,7 @@ void Controller::slotFinishCreateMiniscriptWallet(nunchuk::Wallet ret, QString w
         AppModel::instance()->walletList()->requestSort();
         int index = AppModel::instance()->walletList()->getWalletIndexById(wallet_id);
         if (-1 != index) {
+            AppModel::instance()->clearPendingWalletId();
             AppModel::instance()->setWalletListCurrentIndex(index);
         }
         AppModel::instance()->showToast(0, STR_CPP_064, EWARNING::WarningType::SUCCESS_MSG);

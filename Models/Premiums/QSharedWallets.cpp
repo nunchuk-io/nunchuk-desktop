@@ -182,6 +182,7 @@ void QSharedWallets::changeToWallet() {
         if (auto walletList = AppModel::instance()->walletList()) {
             if (auto currentWallet = groupWalletList->currentWalletPtr()) {
                 int index = walletList->getWalletIndexById(currentWallet->walletId());
+                AppModel::instance()->clearPendingWalletId();
                 AppModel::instance()->setWalletListCurrentIndex(index);
                 QEventProcessor::instance()->sendEvent(E::EVT_GOTO_HOME_WALLET_TAB);
             }

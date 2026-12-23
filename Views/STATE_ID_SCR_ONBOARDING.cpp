@@ -61,13 +61,7 @@ void EVT_ONBOARDING_ACTION_REQUEST_HANDLER(QVariant msg) {
     else if (type == "create-a-hot-wallet-now") {
         if (auto w = OnBoardingModel::instance()->CreateAHotWallet()) {
             QEventProcessor::instance()->sendEvent(E::EVT_ONS_CLOSE_ALL_REQUEST);
-            timeoutHandler(1000, [w]() {
-                int index = AppModel::instance()->walletListPtr()->getWalletIndexById(w->walletId());
-                DBG_INFO << w->walletId() << index;
-                if (index >= 0) {
-                    AppModel::instance()->setWalletListCurrentIndex(index);
-                }
-            });
+            AppModel::instance()->selectWalletWhenReady(w->walletId());
         }
     }
     else if (type == "create-an-account") {
@@ -112,16 +106,14 @@ void EVT_ONBOARDING_ACTION_REQUEST_HANDLER(QVariant msg) {
         }
         else if (recoverType == "import-db") {
             QWalletPtr wallet = OnBoardingModel::instance()->ImportWalletDB(file_path);
+            if (!wallet.isNull()) {
+                AppModel::instance()->selectWalletWhenReady(wallet->walletId());
+            }
             timeoutHandler(1000, [wallet]() {
                 if (wallet.isNull()) {
                     return;
                 }
                 QEventProcessor::instance()->sendEvent(E::EVT_ONS_CLOSE_ALL_REQUEST);
-                int index = AppModel::instance()->walletListPtr()->getWalletIndexById(wallet->walletId());
-                DBG_INFO << wallet->walletId() << index;
-                if (index >= 0) {
-                    AppModel::instance()->setWalletListCurrentIndex(index);
-                }
                 QString msg = QString("%1 has been successfully recovered").arg(wallet->walletName());
                 AppModel::instance()->showToast(0, msg, EWARNING::WarningType::SUCCESS_MSG);
             });
@@ -133,13 +125,7 @@ void EVT_ONBOARDING_ACTION_REQUEST_HANDLER(QVariant msg) {
         if(checkmnemonic){
             if (auto wallet = OnBoardingModel::instance()->CreateAHotWallet(mnemonic, false)) {
                 QEventProcessor::instance()->sendEvent(E::EVT_ONS_CLOSE_ALL_REQUEST);
-                timeoutHandler(1000, [wallet]() {
-                    int index = AppModel::instance()->walletListPtr()->getWalletIndexById(wallet->walletId());
-                    DBG_INFO << wallet->walletId() << index;
-                    if (index >= 0) {
-                        AppModel::instance()->setWalletListCurrentIndex(index);
-                    }
-                });
+                AppModel::instance()->selectWalletWhenReady(wallet->walletId());
                 QString msg = QString("%1 has been recovered.").arg(wallet->walletName());
                 AppModel::instance()->showToast(0, msg, EWARNING::WarningType::SUCCESS_MSG);
             }

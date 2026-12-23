@@ -18,6 +18,7 @@
  *                                                                        *
  **************************************************************************/
 #include "bridgeifaces.h"
+#include <atomic>
 #include "GuestMigration/QGuestMigration.h"
 #include "Chats/matrixbrigde.h"
 #include "Chats/ClientController.h"
@@ -386,11 +387,29 @@ std::vector<nunchuk::Wallet> bridge::nunchukGetOriginWallets(QWarningMessage& ms
     return nunchukiface::instance()->GetWallets(msg);
 }
 
-QWalletListModelPtr bridge::nunchukConvertWallets(std::vector<nunchuk::Wallet> list)
+static std::atomic<bool> s_groupWalletReloadNeeded {false};
+
+void bridge::setGroupWalletReloadNeeded(bool needed)
+{
+    s_groupWalletReloadNeeded = needed;
+}
+
+quint64 bridge::nunchukInstanceToken()
+{
+    return nunchukiface::instance()->instanceToken();
+}
+
+QWalletListModelPtr bridge::nunchukConvertWallets(std::vector<nunchuk::Wallet> list,
+                                                  const std::map<std::string, nunchuk::GroupWalletConfig> &configs)
 {
     QWalletListModelPtr walletList(new WalletListModel());
     for (nunchuk::Wallet it : list) {
-        QWalletPtr wallet = bridge::convertWallet(it);
+        QWalletPtr wallet = QWalletPtr(new Wallet());
+        const auto config = configs.find(it.get_id());
+        if (config != configs.end()) {
+            wallet.data()->preloadGroupWalletConfig(config->second);
+        }
+        wallet.data()->convert(it);
         walletList.data()->addWallet(wallet);
     }
     return walletList;
@@ -1706,7 +1725,12 @@ void bridge::nunchukSetRecoveryMode(bool value, QWarningMessage &msg)
 
 void bridge::nunchukUpdateAppSettings(QWarningMessage &msg)
 {
-    AppSetting::instance()->resetNetworkSetting();
+    const bool missingServer = AppSetting::instance()->mainnetServer().toMap().isEmpty()
+            || AppSetting::instance()->testnetServer().isEmpty()
+            || AppSetting::instance()->signetServer().isEmpty();
+    if (missingServer) {
+        AppSetting::instance()->resetNetworkSetting();
+    }
     nunchuk::AppSettings ret;
 
     // Chain setting
@@ -3260,7 +3284,8 @@ void bridge::StopConsumeGroupEvent()
 void bridge::EnableGroupWallet()
 {
     // TBD
-    QtConcurrent::run([]() {
+    const quint64 token = nunchukInstanceToken();
+    QtConcurrent::run([token]() {
         QWarningMessage msg;
         QString osName      = qUtils::osName();
         QString osVersion   = qUtils::osVersion();
@@ -3283,6 +3308,11 @@ void bridge::EnableGroupWallet()
                                                     deviceId.toStdString(),
                                                     accessToken.toStdString(),
                                                     msg);
+        if ((int)EWARNING::WarningType::NONE_MSG == msg.type()
+                && token == nunchukInstanceToken()
+                && s_groupWalletReloadNeeded.exchange(false)) {
+            emit AppModel::instance()->startReloadWallets();
+        }
     });
 }
 

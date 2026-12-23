@@ -162,7 +162,10 @@ QOnScreenContent {
                     QSignaturesBlock {
                         id: signatures
                         visible: (transactionInfo.status === NUNCHUCKTYPE.PENDING_SIGNATURES)
+                                 && transactionInfo.m > 0
+                                 && !(AppModel.walletInfo.walletType === NUNCHUCKTYPE.MINISCRIPT && transactionInfo.useScriptPath)
                         anchors.horizontalCenter: parent.horizontalCenter
+                        pendingSignature: transactionInfo.m
                     }
 
                     QShowInputCoinsBlock {

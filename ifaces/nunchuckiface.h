@@ -23,6 +23,8 @@
 
 #include "QWarningMessage.h"
 #include <nunchuk.h>
+#include <atomic>
+#include <cstdint>
 #include <map>
 
 enum nunchukMode {
@@ -36,6 +38,7 @@ public:
     static nunchukiface *instance();
     void setNunchukMode(int mode);
     int nunchukMode() const;
+    std::uint64_t instanceToken() const;
 
     nunchukiface(nunchukiface &other) = delete;
     nunchukiface(nunchukiface const &other) = delete;
@@ -966,8 +969,10 @@ public:
     nunchukiface();
     ~nunchukiface();
     void registerCallback();
-    int nunchukMode_;
+    void invalidateInstanceToken(int mode);
+    std::atomic<int> nunchukMode_;
     std::unique_ptr<nunchuk::Nunchuk> nunchuk_instance_[2] = {NULL};
+    std::atomic<std::uint64_t> instance_generation_[2] = {};
 };
 
 #endif // NUNCHUCKIFACE_H
