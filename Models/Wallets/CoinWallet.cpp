@@ -1392,7 +1392,7 @@ bool CoinWallet::CreateDraftTransaction(int successEvtID, const QVariant &msg)
                 toAmount = qUtils::QAmountFromValue(destination["toAmount"].toString());
             }
         }
-        destinationList.data()->addDestination(destination["toAddress"].toString(), toAmount);
+        destinationList.data()->mergeDestination(destination["toAddress"].toString(), toAmount);
         totalAmountTotal += toAmount;
     }
     DBG_INFO << "Total Amount Inputted : " << totalAmountTotal;

@@ -191,6 +191,23 @@ void DestinationListModel::addDestination(const QString &address, const qint64 a
     }
 }
 
+void DestinationListModel::mergeDestination(const QString &address, const qint64 amount) {
+    for (const auto &dest : std::as_const(m_data)) {
+        if (qUtils::strCompare(address, dest.data()->address())) {
+            const qint64 current = dest.data()->amountSats();
+            qint64 total = 0;
+            if (current <= 0 || amount <= 0 || qAddOverflow(current, amount, &total)) {
+                total = -1;
+            }
+            beginResetModel();
+            dest.data()->setAmount(total);
+            endResetModel();
+            return;
+        }
+    }
+    addDestination(address, amount);
+}
+
 QMap<QString, qint64> DestinationListModel::getOutputs() const {
     QMap<QString, qint64> outputs;
     foreach (QDestinationPtr i, m_data) {

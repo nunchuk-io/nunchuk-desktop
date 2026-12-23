@@ -73,6 +73,7 @@ class DestinationListModel : public QAbstractListModel {
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const;
     QHash<int, QByteArray> roleNames() const;
     void addDestination(const QString &address, const qint64 amount);
+    void mergeDestination(const QString &address, const qint64 amount);
     bool contains(const QString &address, qint64 &amount);
     qint64 getAmountByAddress(const QString &address);
     QMap<QString, qint64> getOutputs() const;
