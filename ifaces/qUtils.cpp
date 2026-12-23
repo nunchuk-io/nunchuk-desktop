@@ -2346,14 +2346,14 @@ QVariantList qUtils::BuildTimelockTimeline(std::vector<int64_t> locks, int based
         obj["valueActive"] = active;
         obj["valuePassed"] = !locked;
         obj["valueSynthetic"] = false;
-        obj["valueRemaining"] = !locked ? QString("Unlocked") : (active ? valueRemaining : QString());
+        obj["valueRemaining"] = active ? valueRemaining : QString();
         obj["valueRemainingString"] = remainingString;
         obj["valueRemainingNumeric"] = remainingNumeric;
         obj["valueNeedVisibleWarning"] = needVisibleWarning;
         ret << obj;
     }
 
-    if (ret.size() == 1) {
+    if (ret.size() == 1 || (!ret.isEmpty() && !hasLocked)) {
         QVariantMap tail;
         tail["valueNode"] = "";
         tail["valueIndex"] = ret.size();
@@ -2361,7 +2361,7 @@ QVariantList qUtils::BuildTimelockTimeline(std::vector<int64_t> locks, int based
         tail["valueActive"] = false;
         tail["valuePassed"] = !hasLocked;
         tail["valueSynthetic"] = true;
-        tail["valueRemaining"] = QString();
+        tail["valueRemaining"] = hasLocked ? QString() : QString("Unlocked");
         tail["valueRemainingString"] = "";
         tail["valueRemainingNumeric"] = 0;
         tail["valueNeedVisibleWarning"] = false;

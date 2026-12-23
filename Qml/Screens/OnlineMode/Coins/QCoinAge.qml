@@ -149,7 +149,7 @@ Rectangle {
                             spacing: 0
                             readonly property bool itemActive: modelData.valueActive === true
                             readonly property bool itemSynthetic: modelData.valueSynthetic === true
-                            readonly property bool itemDark: itemActive || modelData.valuePassed === true
+                            readonly property bool itemDark: itemActive || (itemSynthetic && modelData.valuePassed === true)
                             Item {
                                 width: coinAgeRoot.segmentWidth
                                 height: 30
