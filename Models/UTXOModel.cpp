@@ -1730,7 +1730,17 @@ bool sortbyMemoDescending(const QUTXOPtr &v1, const QUTXOPtr &v2)
 
 bool sortbyBlocktimeAscending(const QUTXOPtr &v1, const QUTXOPtr &v2)
 {
-    return v1.data()->blocktime() < v2.data()->blocktime();
+    const time_t time1 = v1.data()->blocktime();
+    const time_t time2 = v2.data()->blocktime();
+    const bool pending1 = time1 <= 0;
+    const bool pending2 = time2 <= 0;
+    if (pending1 != pending2) {
+        return pending2;
+    }
+    if (!pending1 && time1 != time2) {
+        return time1 < time2;
+    }
+    return v1.data()->amountSats() > v2.data()->amountSats();
 }
 
 bool sortbyBlocktimeDescending(const QUTXOPtr &v1, const QUTXOPtr &v2)
