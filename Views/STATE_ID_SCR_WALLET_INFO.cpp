@@ -56,6 +56,42 @@ void EVT_WALLET_INFO_EDIT_NAME_HANDLER(QVariant msg) {
     }
 }
 
+static void removeDeletedWallet(const QString &wallet_id) {
+    QWarningMessage msgwarning;
+    bool ret = bridge::nunchukDeleteWallet(wallet_id, msgwarning);
+    if (ret && (int)EWARNING::WarningType::NONE_MSG == msgwarning.type()) {
+        AppModel::instance()->removeWallet(wallet_id);
+        AppSetting::instance()->deleteWalletCached(wallet_id);
+        AppSetting::instance()->deleteSortCoinByAge(wallet_id);
+        QEventProcessor::instance()->sendEvent(E::EVT_WALLET_INFO_BACK_REQUEST);
+        AppModel::instance()->setWalletListCurrentIndex(0);
+    } else {
+        AppModel::instance()->showToast(msgwarning.code(), msgwarning.what(), (EWARNING::WarningType)msgwarning.type());
+    }
+}
+
+void deleteDeprecatedWallet(const QString &wallet_id) {
+    const QString type = ServiceSetting::instance()->servicesTagPtr()->reqiredSignaturesJs()["type"].toString();
+    DBG_INFO << wallet_id << "required signature type:" << type;
+    if (type == "SECURITY_QUESTION") {
+        return;
+    }
+    if (type != "NONE") {
+        AppModel::instance()->showToast(-1, STR_CPP_141, EWARNING::WarningType::EXCEPTION_MSG);
+        return;
+    }
+    QWalletPtr wallet = AppModel::instance()->walletListPtr()->getWalletById(wallet_id);
+    if (!wallet) {
+        return;
+    }
+    qApp->setOverrideCursor(QCursor(kBusyCursorShape));
+    const bool deleted = wallet->DeleteAssistedWallet();
+    qApp->restoreOverrideCursor();
+    if (deleted) {
+        removeDeletedWallet(wallet_id);
+    }
+}
+
 void deleteClaimedWallet(const QString &wallet_id) {
     features::wallets::usecases::DeleteWalletInput input;
     input.wallet_id = wallet_id;
@@ -70,17 +106,7 @@ void deleteClaimedWallet(const QString &wallet_id) {
         AppModel::instance()->showToast(-1, error.isEmpty() ? STR_CPP_111 : error, EWARNING::WarningType::EXCEPTION_MSG);
         return;
     }
-    QWarningMessage msgwarning;
-    bool ret = bridge::nunchukDeleteWallet(wallet_id, msgwarning);
-    if (ret && (int)EWARNING::WarningType::NONE_MSG == msgwarning.type()) {
-        AppModel::instance()->removeWallet(wallet_id);
-        AppSetting::instance()->deleteWalletCached(wallet_id);
-        AppSetting::instance()->deleteSortCoinByAge(wallet_id);
-        QEventProcessor::instance()->sendEvent(E::EVT_WALLET_INFO_BACK_REQUEST);
-        AppModel::instance()->setWalletListCurrentIndex(0);
-    } else {
-        AppModel::instance()->showToast(msgwarning.code(), msgwarning.what(), (EWARNING::WarningType)msgwarning.type());
-    }
+    removeDeletedWallet(wallet_id);
 }
 
 void EVT_WALLET_INFO_REMOVE_HANDLER(QVariant msg) {

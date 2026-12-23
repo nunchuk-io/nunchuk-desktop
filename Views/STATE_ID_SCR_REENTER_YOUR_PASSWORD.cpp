@@ -112,10 +112,16 @@ void EVT_INPUT_PASSWORD_REQUEST_HANDLER(QVariant msg) {
                 break;
             }
             ServiceSetting::instance()->setWalletInfo(wallet);
-            if (wallet && wallet->DeleteWalletRequiredSignatures()) {
+            const QString deletingWalletId = wallet->walletId();
+            const bool isDeprecated = wallet->isRemovableDeprecatedWallet();
+            const bool hasRequirement = wallet->DeleteWalletRequiredSignatures();
+            if (hasRequirement) {
                 AppModel::instance()->walletInfoPtr()->setIsDeleting(wallet->isDeleting());
             }
             QEventProcessor::instance()->sendEvent(E::EVT_REENTER_YOUR_PASSWORD_BACK);
+            if (isDeprecated && hasRequirement) {
+                deleteDeprecatedWallet(deletingWalletId);
+            }
         }
         break;
     case E::STATE_ID_SCR_CHANGE_EMAIL:

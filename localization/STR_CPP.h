@@ -143,4 +143,5 @@ const static QString STR_CPP_136 = QString("Invalid Magic Phrase. Please try aga
 const static QString STR_CPP_137 = QString("The account for this key can't be determined yet. Please refresh and try again.");
 const static QString STR_CPP_138 = QString("This device is already used in this wallet. Export Account %1 and try again.");
 const static QString STR_CPP_140 = QString("These keys can't claim yet. Add another key or check the imported account.");
+const static QString STR_CPP_141 = QString("Unable to delete this wallet. Please try again later.");
 #endif // STR_CPP_H
