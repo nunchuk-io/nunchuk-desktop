@@ -313,7 +313,7 @@ QScreen {
                                            "toType": "Input",
                                            "toAddress": tag,
                                            "toAddressDisplay": tag,
-                                           "toAmount": "",
+                                           "toAmount": destination.itemAt(qrscaner.addressRequestIndex).toAmount,
                                            "onCurrency": destination.itemAt(qrscaner.addressRequestIndex).onCurrency
                                        })
                     destination.itemAt(qrscaner.addressRequestIndex).setFavoriteInput(inputObject)

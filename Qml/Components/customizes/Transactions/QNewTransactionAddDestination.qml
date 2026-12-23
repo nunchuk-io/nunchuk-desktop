@@ -161,6 +161,7 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                destination.itemAt(0).onCurrency = false
                                 destination.itemAt(0).toAmount = sendRoot.totalAmount
                             }
                         }
@@ -224,9 +225,10 @@ Item {
                                                 remaining -= satSend
                                             }
                                         }
-                                        remaining = destinationRow.convertFromSatoshi(destination.itemAt(index).onCurrency, remaining)
+                                        remaining = destinationRow.convertFromSatoshi(false, remaining)
                                     }
-                                    destination.itemAt(index).toAmount = remaining
+                                    destination.itemAt(index).onCurrency = false
+                                    destination.itemAt(index).toAmount = String(remaining)
                                 }
 
                                 Component.onCompleted: {
@@ -240,9 +242,9 @@ Item {
                                         return AppModel.qAmountFromCurrency(amount)
                                     }
                                     else if (AppSetting.unit === NUNCHUCKTYPE.BTC){
-                                        return AppModel.qAmountFromBTC(amount)
+                                        return Math.max(0, AppModel.qAmountFromBTC(amount))
                                     } else {
-                                        return amount
+                                        return Number(String(amount).replace(/,/g, "")) || 0
                                     }
                                 }
                                 function convertFromSatoshi(isCurrency, amount) {
@@ -1150,6 +1152,13 @@ Item {
             destinations[i] = destination.itemAt(i).inputObject
         }
         if(destination.count < destination.destinationMAX) {
+            destinations[destination.count] = ({
+                                                   "toType": "Input",
+                                                   "toAddress": "",
+                                                   "toAddressDisplay": "",
+                                                   "toAmount": "",
+                                                   "onCurrency": destination.itemAt(destination.count - 1).onCurrency
+                                               })
             destination.model++
         }
     }

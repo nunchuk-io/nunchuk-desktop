@@ -172,8 +172,9 @@ Rectangle {
                                 addressInput.textInputted = uriData.address
                             }
                         }
-                        if(uriData.amount !== ""){
-                            sendDelegateRoot.toAmount = uriData.amount
+                        if(uriData.amount !== "" && sendDelegateRoot.enableInputAmount){
+                            sendDelegateRoot.onCurrency = false
+                            sendDelegateRoot.toAmount = (AppSetting.unit === NUNCHUCKTYPE.SATOSHI) ? String(AppModel.qAmountFromBTC(uriData.amount)) : uriData.amount
                         }
 
                         // Validate the RESOLVED toAddress, not textInputted.
