@@ -30,6 +30,7 @@
 // "[-4099] Wait error: No child processes". Serialize scans at this layer instead so at most one
 // GetDevices() call reaches libnunchuk at a time.
 static std::mutex s_getDevicesMutex;
+static std::mutex s_updateSettingsMutex;
 
 nunchukiface::nunchukiface(): nunchukMode_(LOCAL_MODE){}
 
@@ -947,6 +948,12 @@ nunchuk::AppSettings nunchukiface::GetAppSettings(QWarningMessage& msg)
 
 nunchuk::AppSettings nunchukiface::UpdateAppSettings(nunchuk::AppSettings &appSettings, QWarningMessage& msg)
 {
+    std::lock_guard<std::mutex> lock(s_updateSettingsMutex);
+    return applyAppSettings(appSettings, msg);
+}
+
+nunchuk::AppSettings nunchukiface::applyAppSettings(const nunchuk::AppSettings &appSettings, QWarningMessage& msg)
+{
     nunchuk::AppSettings ret;
     try {
         if(nunchuk_instance_[nunchukMode()]){
@@ -966,6 +973,21 @@ nunchuk::AppSettings nunchukiface::UpdateAppSettings(nunchuk::AppSettings &appSe
         msg.setWarningMessage(-1, e.what(), EWARNING::WarningType::EXCEPTION_MSG);
     }
     return ret;
+}
+
+void nunchukiface::UpdateHwiPath(const std::string &hwiPath, std::uint64_t token, QWarningMessage& msg)
+{
+    std::lock_guard<std::mutex> devicesLock(s_getDevicesMutex);
+    std::lock_guard<std::mutex> settingsLock(s_updateSettingsMutex);
+    if (token != instanceToken() || !hasInstance(nunchukMode())) {
+        return;
+    }
+    nunchuk::AppSettings settings = GetAppSettings(msg);
+    if ((int)EWARNING::WarningType::NONE_MSG != msg.type()) {
+        return;
+    }
+    settings.set_hwi_path(hwiPath);
+    applyAppSettings(settings, msg);
 }
 
 std::vector<std::string> nunchukiface::GetAddresses(const std::string &wallet_id, bool used, bool internal, QWarningMessage& msg)

@@ -54,6 +54,24 @@ bool MiniscriptTransaction::isScriptPath() const
     }
 }
 
+std::set<std::string> MiniscriptTransaction::keypathSigners() const
+{
+    auto wallet = walletById(walletId());
+    if (!wallet) {
+        return {};
+    }
+    const auto w = wallet->nunchukWallet();
+    if (w.get_wallet_type() != nunchuk::WalletType::MINISCRIPT) {
+        return {};
+    }
+    const auto signers = w.get_signers();
+    std::set<std::string> result;
+    for (int i = 0; i < m() && i < (int)signers.size(); i++) {
+        result.insert(signers[i].get_master_fingerprint());
+    }
+    return result;
+}
+
 QJsonArray MiniscriptTransaction::walletTreeMiniscriptJs() const
 {
     auto wallet = walletById(walletId());

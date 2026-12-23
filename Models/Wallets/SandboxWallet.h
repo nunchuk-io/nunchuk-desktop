@@ -19,7 +19,7 @@ class SandboxWallet : public AssistedWallet {
     Q_PROPERTY(bool isReplaceGroupWallet            READ isReplaceGroupWallet                                   CONSTANT)
     Q_PROPERTY(QVariantList replaceGroups           READ replaceGroups                                          NOTIFY replaceGroupsChanged)
     Q_PROPERTY(QString platformkeyPolicyType        READ platformkeyPolicyType                                  NOTIFY walletConfigChanged)
-    Q_PROPERTY(int alertCount                       READ alertCount                                             NOTIFY walletChanged)
+    Q_PROPERTY(int alertCount                       READ alertCount                                             NOTIFY alertCountChanged)
 
   public:
     SandboxWallet(const nunchuk::Wallet &w);
@@ -57,7 +57,8 @@ class SandboxWallet : public AssistedWallet {
 
     QString platformkeyPolicyType() override;
 
-    int alertCount();
+    int alertCount() const;
+    bool setAlertCount(int count);
   public slots:
     // Group message
     void startGetUnreadMessage();
@@ -75,6 +76,7 @@ class SandboxWallet : public AssistedWallet {
     void showbubbleChatChanged();
     void replaceGroupsChanged();
     void numberOnlineChanged();
+    void alertCountChanged();
     void unreadMessageChanged();
 
   private:
@@ -86,6 +88,7 @@ class SandboxWallet : public AssistedWallet {
 
     QJsonArray m_replaceGroups{};
     mutable int m_numberOnline{0};
+    int m_alertCount{0};
     mutable int m_unreadMessage{0};
     mutable bool m_showbubbleChat{false};
     bool m_isSandboxWallet{false};

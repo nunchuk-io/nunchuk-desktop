@@ -282,6 +282,8 @@ private:
     int                 m_walletListCurrentIndex;
     QString             m_pendingWalletId;
     bool                m_walletListLoaded {false};
+    bool                m_hwiDriverUpdating {false};
+    bool                m_hwiDriverOutdated {false};
     int                 m_blockheight;
     int                 m_addSignerStep;
     int                 m_addSignerPercentage;
@@ -316,6 +318,7 @@ private:
 
 signals:
     void startupBusyChanged();
+    void hwiDriverUpdated(bool restartRequired);
     void signalShowToast();
     void walletListChanged();
     void groupWalletListChanged();
@@ -376,6 +379,7 @@ public slots:
     QString parseJSONSigners(QString fileName);
     bool    isValidXPRV(const QString& xprv);
     bool    updateSettingRestartRequired();
+    void    updateHwiDriver();
     QString getFilePath(const QString in);
     bool    enableDatabaseEncryption(const QString in);
     void    recieveToast(int code, const QString &what, EWARNING::WarningType type);

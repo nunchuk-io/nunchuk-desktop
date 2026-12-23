@@ -641,6 +641,7 @@ void nunchukCacheMasterSignerXPub(const QString &mastersigner_id,
 void nunchukSetRecoveryMode(bool value, QWarningMessage &msg);
 
 void nunchukUpdateAppSettings(QWarningMessage &msg);
+void nunchukUpdateHwiPath(const QString &hwiPath, quint64 token, QWarningMessage &msg);
 
 bool nunchukExportWallet(const QString &wallet_id, const QString &file_path, const nunchuk::ExportFormat format);
 

@@ -93,6 +93,8 @@ public:
     void notifyMasterSignerDeleted(const QString& masterSignerId);
     Q_INVOKABLE int getWalletIndexById(const QString& walletId);
     void updateHealthCheckTime();
+    void refreshAlertCounts();
+    void copyAlertCounts(const QSharedPointer<WalletListModel> &source);
     void refresh();
     void requestSort();
     void requestSortLastTimestamp();
@@ -166,6 +168,8 @@ public slots:
 private:
     QList<QWalletPtr> m_data;
     int m_currentIndex {0};
+    bool m_alertCountsLoading {false};
+    bool m_alertCountsOutdated {false};
     mutable QReadWriteLock m_lock; // Can be used for multithread read
 
     QWalletPtr m_currentWallet {nullptr};

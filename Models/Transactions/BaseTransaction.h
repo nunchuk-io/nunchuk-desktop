@@ -28,6 +28,8 @@
 #include <QObject>
 #include <QTimer>
 #include <nunchuk.h>
+#include <set>
+#include <string>
 
 class Wallet;
 
@@ -223,6 +225,8 @@ class BaseTransaction : public QStateFlow {
     void updateSignaturesForDummyTx();
     int numberSigned();
     int pendingSignatures();
+    int keysetPendingSignatures() const;
+    virtual std::set<std::string> keypathSigners() const;
     void setPendingSignatures(int pending);
 
     QString get_replaced_by_txid() const;

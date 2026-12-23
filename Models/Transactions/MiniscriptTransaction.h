@@ -17,6 +17,7 @@ public:
     ~MiniscriptTransaction() = default;
 
     bool isScriptPath() const;
+    std::set<std::string> keypathSigners() const override;
 
     QJsonArray walletTreeMiniscriptJs() const;
     QVariantList treeMiniscript() const;

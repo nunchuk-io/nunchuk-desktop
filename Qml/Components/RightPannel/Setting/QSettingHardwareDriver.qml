@@ -35,6 +35,14 @@ import "./../../customizes/Buttons"
 import "../../../../localization/STR_QML.js" as STR
 
 Item {
+    Connections {
+        target: AppModel
+        function onHwiDriverUpdated(restartRequired) {
+            if (restartRequired) {
+                modelRestartApp.open()
+            }
+        }
+    }
     Column {
         anchors.fill: parent
         anchors.margins: 24
@@ -72,9 +80,7 @@ Item {
             }
             function applySettingImmediately() {
                 if(hwidrivertitle.anyChanged) { hwidrivertitle.applySettings() }
-                if(AppModel.updateSettingRestartRequired()){
-                    modelRestartApp.open()
-                }
+                AppModel.updateHwiDriver()
             }
         }
         QTextInputBoxTypeB {
@@ -106,9 +112,7 @@ Item {
                 onButtonClicked: {
                     if(hwidrivertitle.anyChanged) { hwidrivertitle.applySettings() }
                     if(hwipath.anyChanged) { hwipath.applySettings() }
-                    if(AppModel.updateSettingRestartRequired()){
-                        modelRestartApp.open()
-                    }
+                    AppModel.updateHwiDriver()
                 }
             }
         }

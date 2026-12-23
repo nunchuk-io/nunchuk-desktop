@@ -39,6 +39,8 @@
 #include "Premiums/QGroupWallets.h"
 #include "Premiums/QSharedWallets.h"
 #include "QThreadForwarder.h"
+#include "QAppEngine/QEventProcessor/Common/WorkerThread.h"
+#include <QElapsedTimer>
 
 Wallet::Wallet() : CreatingWallet(nunchuk::Wallet(false))
 {
@@ -482,6 +484,74 @@ void WalletListModel::updateHealthCheckTime()
         }
     }
     endResetModel();
+}
+
+void WalletListModel::refreshAlertCounts()
+{
+    if (m_alertCountsLoading) {
+        m_alertCountsOutdated = true;
+        return;
+    }
+    QStringList walletIds;
+    for (const QWalletPtr &wallet : std::as_const(m_data)) {
+        if (wallet && wallet->isSandboxWallet()) {
+            walletIds.append(wallet->walletId());
+        }
+    }
+    if (walletIds.isEmpty()) {
+        return;
+    }
+    m_alertCountsLoading = true;
+    m_alertCountsOutdated = false;
+    const quint64 token = bridge::nunchukInstanceToken();
+    runInThread(
+        this,
+        [walletIds, token]() -> QMap<QString, int> {
+            constexpr qint64 slowFailureMs = 3000;
+            QMap<QString, int> counts;
+            for (const QString &walletId : walletIds) {
+                if (appShuttingDown() || token != bridge::nunchukInstanceToken()) {
+                    break;
+                }
+                QElapsedTimer timer;
+                timer.start();
+                QWarningMessage msg;
+                const int count = bridge::GetGroupWalletAlertCount(walletId, msg);
+                if (msg.isSuccess()) {
+                    counts[walletId] = count;
+                } else if (timer.elapsed() > slowFailureMs) {
+                    break;
+                }
+            }
+            return counts;
+        },
+        [this, token](const QMap<QString, int> &counts) {
+            m_alertCountsLoading = false;
+            if (token == bridge::nunchukInstanceToken()) {
+                for (int i = 0; i < m_data.count(); i++) {
+                    const QWalletPtr wallet = m_data.at(i);
+                    if (wallet && counts.contains(wallet->walletId()) && wallet->setAlertCount(counts.value(wallet->walletId()))) {
+                        emit dataChanged(index(i), index(i), { wallet_alertCount_Role });
+                    }
+                }
+            }
+            if (m_alertCountsOutdated) {
+                refreshAlertCounts();
+            }
+        });
+}
+
+void WalletListModel::copyAlertCounts(const QSharedPointer<WalletListModel> &source)
+{
+    if (!source) {
+        return;
+    }
+    for (const QWalletPtr &wallet : std::as_const(m_data)) {
+        const QWalletPtr previous = wallet ? source->getWalletById(wallet->walletId()) : QWalletPtr();
+        if (previous) {
+            wallet->setAlertCount(previous->alertCount());
+        }
+    }
 }
 
 void WalletListModel::refresh()

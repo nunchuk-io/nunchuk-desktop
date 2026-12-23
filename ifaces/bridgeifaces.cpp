@@ -1781,6 +1781,11 @@ void bridge::nunchukUpdateAppSettings(QWarningMessage &msg)
     nunchukiface::instance()->UpdateAppSettings(ret, msg);
 }
 
+void bridge::nunchukUpdateHwiPath(const QString &hwiPath, quint64 token, QWarningMessage &msg)
+{
+    nunchukiface::instance()->UpdateHwiPath(hwiPath.toStdString(), token, msg);
+}
+
 bool bridge::nunchukExportWallet(const QString &wallet_id, const QString &file_path, const nunchuk::ExportFormat format)
 {
     QWarningMessage msg;

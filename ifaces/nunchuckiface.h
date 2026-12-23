@@ -214,6 +214,7 @@ public:
 
     nunchuk::AppSettings UpdateAppSettings(nunchuk::AppSettings& appSettings,
                                            QWarningMessage& msg);
+    void UpdateHwiPath(const std::string& hwiPath, std::uint64_t token, QWarningMessage& msg);
 
     std::vector<std::string> GetAddresses(const std::string& wallet_id,
                                           bool used,
@@ -970,6 +971,7 @@ public:
     ~nunchukiface();
     void registerCallback();
     void invalidateInstanceToken(int mode);
+    nunchuk::AppSettings applyAppSettings(const nunchuk::AppSettings& appSettings, QWarningMessage& msg);
     std::atomic<int> nunchukMode_;
     std::unique_ptr<nunchuk::Nunchuk> nunchuk_instance_[2] = {NULL};
     std::atomic<std::uint64_t> instance_generation_[2] = {};

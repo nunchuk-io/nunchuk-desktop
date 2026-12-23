@@ -366,9 +366,9 @@ signals:
 
     void finishRemoveAllSigners();
 
-    void finishReloadMasterSigners(std::vector<nunchuk::MasterSigner> masterSigners);
+    void finishReloadMasterSigners(std::vector<nunchuk::MasterSigner> masterSigners, quint64 token);
 
-    void finishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners);
+    void finishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners, quint64 token);
 
     void finishReloadWallets(std::vector<nunchuk::Wallet> wallets,
                              std::map<std::string, nunchuk::GroupWalletConfig> configs,
@@ -531,9 +531,9 @@ public slots:
 
     void slotFinishRemoveAllSigners();
 
-    void slotFinishReloadMasterSigners(std::vector<nunchuk::MasterSigner> masterSigners);
+    void slotFinishReloadMasterSigners(std::vector<nunchuk::MasterSigner> masterSigners, quint64 token);
 
-    void slotFinishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners);
+    void slotFinishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners, quint64 token);
 
     void slotFinishReloadWallets(std::vector<nunchuk::Wallet> wallets,
                                  std::map<std::string, nunchuk::GroupWalletConfig> configs,

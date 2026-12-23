@@ -1036,8 +1036,38 @@ int BaseTransaction::numberSigned() {
 }
 
 int BaseTransaction::pendingSignatures() {
-    int pending_count = isDummyTx() ? m_pendingSignatures : (max(0, (m() - numberSigned())));
-    return pending_count;
+    if (isDummyTx()) {
+        return m_pendingSignatures;
+    }
+    const int pending = max(0, (m() - numberSigned()));
+    const int keysetPending = keysetPendingSignatures();
+    return keysetPending < 0 ? pending : keysetPending;
+}
+
+int BaseTransaction::keysetPendingSignatures() const {
+    const int required = m();
+    const std::set<std::string> keypath = keypathSigners();
+    int pending = -1;
+    for (const auto &[keysetState, signers] : keysetStatus()) {
+        if ((int)signers.size() != required) {
+            continue;
+        }
+        if (!keypath.empty() && !std::all_of(signers.begin(), signers.end(), [&keypath](const auto &signer) { return keypath.contains(signer.first); })) {
+            continue;
+        }
+        int remaining = 0;
+        if (keysetState == nunchuk::TransactionStatus::PENDING_NONCE) {
+            remaining = required;
+        } else if (keysetState == nunchuk::TransactionStatus::PENDING_SIGNATURES) {
+            remaining = (int)std::count_if(signers.begin(), signers.end(), [](const auto &signer) { return !signer.second; });
+        }
+        pending = pending < 0 ? remaining : std::min(pending, remaining);
+    }
+    return pending;
+}
+
+std::set<std::string> BaseTransaction::keypathSigners() const {
+    return {};
 }
 
 void BaseTransaction::setPendingSignatures(int pending) {

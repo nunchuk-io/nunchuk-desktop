@@ -858,6 +858,7 @@ bool Worker::reloadWallets(QWarningMessage &msg)
 void Worker::slotStartReloadUserDb()
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    const quint64 token = bridge::nunchukInstanceToken();
     QWarningMessage msg;
     if (!reloadWallets(msg)) {
         return;
@@ -865,11 +866,11 @@ void Worker::slotStartReloadUserDb()
 
     std::vector<nunchuk::MasterSigner> masters = bridge::nunchukGetOriginMasterSigners(msg);
     if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadMasterSigners(masters);
+        emit finishReloadMasterSigners(masters, token);
     }
     std::vector<nunchuk::SingleSigner> remotes = bridge::nunchukGetOriginRemoteSigners(msg);
     if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadRemoteSigners(remotes);
+        emit finishReloadRemoteSigners(remotes, token);
     }
 }
 
@@ -883,20 +884,22 @@ void Worker::slotStartReloadWallets()
 void Worker::slotStartReloadMasterSigners()
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    const quint64 token = bridge::nunchukInstanceToken();
     QWarningMessage msg;
     std::vector<nunchuk::MasterSigner> masters = bridge::nunchukGetOriginMasterSigners(msg);
     if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadMasterSigners(masters);
+        emit finishReloadMasterSigners(masters, token);
     }
 }
 
 void Worker::slotStartReloadRemoteSigners()
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    const quint64 token = bridge::nunchukInstanceToken();
     QWarningMessage msg;
     std::vector<nunchuk::SingleSigner> remotes = bridge::nunchukGetOriginRemoteSigners(msg);
     if((int)EWARNING::WarningType::NONE_MSG == msg.type()){
-        emit finishReloadRemoteSigners(remotes);
+        emit finishReloadRemoteSigners(remotes, token);
     }
 }
 
@@ -2110,18 +2113,24 @@ void Controller::slotFinishRemoveAllSigners()
     CLIENT_INSTANCE->requestSignout();
 }
 
-void Controller::slotFinishReloadMasterSigners(std::vector<nunchuk::MasterSigner> masterSigners)
+void Controller::slotFinishReloadMasterSigners(std::vector<nunchuk::MasterSigner> masterSigners, quint64 token)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    if (token != bridge::nunchukInstanceToken()) {
+        return;
+    }
     QMasterSignerListModelPtr ret = bridge::nunchukConvertMasterSigners(masterSigners);
     if(ret){
         AppModel::instance()->setMasterSignerList(ret);
     }
 }
 
-void Controller::slotFinishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners)
+void Controller::slotFinishReloadRemoteSigners(std::vector<nunchuk::SingleSigner> remoteSigners, quint64 token)
 {
     QFunctionTime f(__PRETTY_FUNCTION__);
+    if (token != bridge::nunchukInstanceToken()) {
+        return;
+    }
     QSingleSignerListModelPtr ret = bridge::nunchukConvertRemoteSigners(remoteSigners);
     if(ret){
         AppModel::instance()->setRemoteSignerList(ret);

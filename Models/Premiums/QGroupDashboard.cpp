@@ -248,6 +248,7 @@ void QGroupDashboard::GetAlertsInfo() {
     const bool isUser = isUserWallet();
     const QString walletId = wallet_id();
     const QString gid = groupId();
+    const bool isGroupWallet = !isDraft && !isUser && gid.isEmpty();
 
     QPointer<QGroupDashboard> safeThis(this);
 
@@ -270,7 +271,7 @@ void QGroupDashboard::GetAlertsInfo() {
 
             return output.value("alerts").toArray();
         },
-        [safeThis](QJsonArray alerts) {
+        [safeThis, isGroupWallet](QJsonArray alerts) {
             if (!safeThis) {
                 return;
             }
@@ -294,6 +295,11 @@ void QGroupDashboard::GetAlertsInfo() {
             safeThis->m_alertInfo["alerts"] = v_alerts;
             emit safeThis->alertInfoChanged();
             safeThis->setAlertId(safeThis->alertId());
+            if (isGroupWallet) {
+                if (auto walletList = AppModel::instance()->walletListPtr()) {
+                    walletList->refreshAlertCounts();
+                }
+            }
         });
 }
 

@@ -37,6 +37,7 @@
 #include "OnBoardingModel.h"
 #include "GuestMigration/QGuestMigration.h"
 #include "QThreadForwarder.h"
+#include "QAppEngine/QEventProcessor/Common/WorkerThread.h"
 #include <QThreadPool>
 #include <QMessageBox>
 
@@ -1013,9 +1014,13 @@ QDeviceListModelPtr AppModel::deviceListPtr() const
 }
 
 void AppModel::setWalletList(const QWalletListModelPtr &d){
+    if (d) {
+        d->copyAlertCounts(m_walletList);
+    }
     m_walletList = d;
     if(m_walletList){
         m_walletList.data()->requestSort();
+        m_walletList.data()->refreshAlertCounts();
     }
     emit walletListChanged();
 }
@@ -1328,6 +1333,7 @@ void AppModel::timerHealthCheckTimeHandle()
 {
     if(walletList()){
         walletList()->updateHealthCheckTime();
+        walletList()->refreshAlertCounts();
     }
     if(remoteSignerList()){
         remoteSignerList()->updateHealthCheckTime();
@@ -1449,6 +1455,44 @@ bool AppModel::updateSettingRestartRequired()
     showToast(warningmsg.code(), warningmsg.what(),
               static_cast<EWARNING::WarningType>(warningmsg.type()));
     return false;
+}
+
+void AppModel::updateHwiDriver()
+{
+    if (m_hwiDriverUpdating) {
+        m_hwiDriverOutdated = true;
+        return;
+    }
+    m_hwiDriverOutdated = false;
+
+    struct UpdateResult {
+        int code {0};
+        int type {(int)EWARNING::WarningType::NONE_MSG};
+        QString what;
+    };
+    m_hwiDriverUpdating = true;
+    const QString hwiPath = bridge::hwiCommand();
+    const quint64 token = bridge::nunchukInstanceToken();
+    runInThread(
+        this,
+        [hwiPath, token]() -> UpdateResult {
+            QWarningMessage msg;
+            bridge::nunchukUpdateHwiPath(hwiPath, token, msg);
+            return {msg.code(), msg.type(), msg.what()};
+        },
+        [this](const UpdateResult &result) {
+            m_hwiDriverUpdating = false;
+            if (m_hwiDriverOutdated) {
+                updateHwiDriver();
+                return;
+            }
+            const bool failed = (int)EWARNING::WarningType::NONE_MSG != result.type;
+            const bool restartRequired = failed && nunchuk::NunchukException::APP_RESTART_REQUIRED == result.code;
+            if (failed && !restartRequired) {
+                showToast(result.code, result.what, static_cast<EWARNING::WarningType>(result.type));
+            }
+            emit hwiDriverUpdated(restartRequired);
+        });
 }
 
 QString AppModel::getFilePath(const QString in)

@@ -142,7 +142,9 @@ Item {
                                           || (AppSetting.signetServer !== signetsever.textOutput)
                 function applySettings(){
                     AppSetting.primaryServer = devselection.primaryServer
-                    AppSetting.setMainnetServer(networkSave)
+                    if (networkSave) {
+                        AppSetting.setMainnetServer(networkSave)
+                    }
                     AppSetting.testnetServer = testnetsever.textOutput
                     AppSetting.signetServer = signetsever.textOutput
                 }
@@ -451,6 +453,7 @@ Item {
 
             function resetNetworkSettings() {
                 AppSetting.resetNetworkSetting(true)
+                devselection.networkSave = undefined
                 corerpcSwitcher.switchOn = false
                 devselection.primaryServer = NUNCHUCKTYPE.MAIN
                 mainnetsever.textOutput = AppSetting.mainnetServer.name

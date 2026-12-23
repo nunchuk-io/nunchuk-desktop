@@ -351,16 +351,19 @@ QString SandboxWallet::platformkeyPolicyType()
     return "";
 }
 
-int SandboxWallet::alertCount()
+int SandboxWallet::alertCount() const
 {
-    if(isSandboxWallet()){
-        QWarningMessage msg;
-        int cnt = bridge::GetGroupWalletAlertCount(walletId(), msg);
-        if(msg.isSuccess()){
-            return cnt;
-        }
+    return isSandboxWallet() ? m_alertCount : 0;
+}
+
+bool SandboxWallet::setAlertCount(int count)
+{
+    if (m_alertCount == count) {
+        return false;
     }
-    return 0;
+    m_alertCount = count;
+    emit alertCountChanged();
+    return true;
 }
 
 void SandboxWallet::requestAcceptReplaceGroup(const QString &sandbox_id)
