@@ -716,6 +716,9 @@ public:
     std::string GetAddressPath(const std::string& wallet_id,
                                const std::string& address,
                                QWarningMessage &msg);
+    int GetAddressIndex(const std::string& wallet_id,
+                        const std::string& address,
+                        QWarningMessage &msg);
 
     bool MarkAddressAsUsed(const std::string& wallet_id,
                            const std::string& address,

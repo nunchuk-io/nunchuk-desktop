@@ -46,6 +46,8 @@ Item {
             _summary.open()
         }
         function onSeparateFailed(message) {
+            _confirm.close()
+            _summary.close()
             AppModel.showToast(0, message.length > 0 ? message : STR.STR_QML_2652, EWARNING.ERROR_MSG)
         }
         function onSeparateRandomizeFailed(message) {

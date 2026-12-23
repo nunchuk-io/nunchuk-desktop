@@ -304,33 +304,46 @@ struct SeparateParams {
     std::vector<ReusedAddressViewModel::SeparatePlanItem> plan;
 };
 
-std::vector<std::string> acquireNewAddresses(const std::string &walletId, size_t count) {
-    std::vector<std::string> result;
-    std::set<std::string> seen;
-    QWarningMessage listMsg;
-    auto unused = nunchukiface::instance()->GetAddresses(walletId, false, false, listMsg);
-    if (listMsg.isSuccess()) {
-        for (const auto &address : unused) {
-            if (result.size() >= count) {
-                break;
-            }
-            if (!address.empty() && seen.insert(address).second) {
-                result.push_back(address);
-            }
+std::vector<std::string> nextNewAddresses(const std::string &walletId, size_t count) {
+    QWarningMessage usedMsg;
+    QWarningMessage unusedMsg;
+    QWarningMessage walletMsg;
+    const auto used = nunchukiface::instance()->GetAddresses(walletId, true, false, usedMsg);
+    const auto unused = nunchukiface::instance()->GetAddresses(walletId, false, false, unusedMsg);
+    const auto wallet = nunchukiface::instance()->GetWallet(walletId, walletMsg);
+    if (!usedMsg.isSuccess() || !unusedMsg.isSuccess() || !walletMsg.isSuccess() || count == 0) {
+        return {};
+    }
+    int first = 0;
+    for (const auto *addresses : {&used, &unused}) {
+        if (addresses->empty()) {
+            continue;
+        }
+        QWarningMessage indexMsg;
+        const int index = nunchukiface::instance()->GetAddressIndex(walletId, addresses->back(), indexMsg);
+        if (!indexMsg.isSuccess() || index < 0) {
+            return {};
+        }
+        first = std::max(first, index + 1);
+    }
+    try {
+        return nunchuk::Utils::DeriveAddresses(wallet, first, first + static_cast<int>(count) - 1);
+    } catch (const std::exception &e) {
+        DBG_ERROR << "Could not derive new addresses:" << e.what();
+        return {};
+    }
+}
+
+bool registerPlanAddresses(const std::string &walletId, const std::vector<ReusedAddressViewModel::SeparatePlanItem> &plan) {
+    for (const auto &item : plan) {
+        QWarningMessage msg;
+        const std::string address = nunchukiface::instance()->NewAddress(walletId, false, msg);
+        if (!msg.isSuccess() || address != item.address) {
+            DBG_ERROR << "Separate address is no longer the next new address";
+            return false;
         }
     }
-    size_t guard = count * 3 + 10;
-    while (result.size() < count && guard-- > 0) {
-        QWarningMessage newMsg;
-        const std::string address = nunchukiface::instance()->NewAddress(walletId, false, newMsg);
-        if (!newMsg.isSuccess() || address.empty()) {
-            break;
-        }
-        if (seen.insert(address).second) {
-            result.push_back(address);
-        }
-    }
-    return result;
+    return true;
 }
 
 bool isPendingStatus(nunchuk::CoinStatus status) {
@@ -391,8 +404,9 @@ bool buildSeparateTransactions(const SeparateParams &params, bool create, bool u
                                std::vector<nunchuk::Transaction> &txs, std::vector<ReusedAddressViewModel::SeparatePlanItem> &plan) {
     const std::string walletId = params.walletId.toStdString();
     std::vector<ReusedAddressViewModel::SeparatePlanItem> items;
+    std::vector<std::string> addresses;
     if (create) {
-        if (params.plan.empty() || !planStillValid(walletId, params.plan)) {
+        if (params.plan.empty() || !planStillValid(walletId, params.plan) || !registerPlanAddresses(walletId, params.plan)) {
             return false;
         }
         items = params.plan;
@@ -401,15 +415,18 @@ bool buildSeparateTransactions(const SeparateParams &params, bool create, bool u
         if (!freshInputs(walletId, params.inputs, inputs) || inputs.empty()) {
             return false;
         }
-        const auto addresses = acquireNewAddresses(walletId, inputs.size());
+        addresses = nextNewAddresses(walletId, inputs.size());
         if (addresses.size() < inputs.size()) {
             return false;
         }
-        for (size_t i = 0; i < inputs.size(); ++i) {
-            items.push_back({inputs[i], addresses[i]});
+        for (const auto &coins : inputs) {
+            items.push_back({coins, std::string()});
         }
     }
-    for (const auto &item : items) {
+    for (auto &item : items) {
+        if (!create) {
+            item.address = addresses[plan.size()];
+        }
         nunchuk::Amount total = 0;
         for (const auto &coin : item.coins) {
             total += coin.get_amount();
