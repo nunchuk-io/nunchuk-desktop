@@ -47,8 +47,24 @@ jobs:
       - name: Check out repository
         # Action SHAs and toolchain versions match windows-dependencies.lock.json.
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          submodules: recursive
+
+      - name: Checkout submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          max_attempts=5
+          for ((attempt = 1; attempt <= max_attempts; attempt++)); do
+            if git submodule update --init --force --checkout --recursive --depth=1; then
+              exit 0
+            fi
+            if ((attempt < max_attempts)); then
+              delay=$((attempt * 15))
+              echo "::warning::Submodule checkout attempt ${attempt}/${max_attempts} failed; retrying in ${delay}s"
+              sleep "${delay}"
+            fi
+          done
+          echo "::error::Submodule checkout failed after ${max_attempts} attempts"
+          exit 1
 
       - name: Resolve source commit, epoch and version
         run: |
