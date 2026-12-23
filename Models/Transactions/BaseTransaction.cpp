@@ -1192,6 +1192,9 @@ QString BaseTransaction::serverKeyMessage() const {
 void BaseTransaction::setServerKeyMessage(const QJsonObject &data) {
     if (status() == (int)ENUNCHUCK::TransactionStatus::PENDING_SIGNATURES) {
         double time = data.value("sign_time_milis").toDouble();
+        if (!data.isEmpty()) {
+            m_serverKeyMessage.clear();
+        }
 
         if (data.contains("spending_limit_reached")) {
             QJsonObject spending_limit_reached = data.value("spending_limit_reached").toObject();
