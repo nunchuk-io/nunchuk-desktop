@@ -1293,8 +1293,10 @@ QJsonObject MiniscriptTransaction::generateCoinsGroup(const nunchuk::CoinsGroup 
         ret.data()->addUTXO(it);
     }
     ret.data()->selectAll(true);
+    const auto status = nunchukTransaction().get_status();
+    const bool isSigning = status == nunchuk::TransactionStatus::PENDING_SIGNATURES || status == nunchuk::TransactionStatus::PENDING_NONCE;
     result["amountDisplay"] = ret->amountDisplay();
-    result["signXCount"]    = ret->rowCount();
+    result["signXCount"]    = isSigning ? ret->rowCount() : 0;
 
     auto timeRange = coinsGroup.second;
     QDateTime now = QDateTime::currentDateTimeUtc();  // hoặc local tùy use case
