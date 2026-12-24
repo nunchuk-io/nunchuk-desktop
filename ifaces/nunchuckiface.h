@@ -25,6 +25,7 @@
 #include <nunchuk.h>
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <map>
 
 enum nunchukMode {
@@ -108,6 +109,13 @@ public:
                       const std::string& file_path,
                       nunchuk::ExportFormat format,
                       QWarningMessage& msg);
+
+    std::string ExportBip138Wallet(const std::string& wallet_id, QWarningMessage& msg);
+
+    nunchuk::Wallet RecoverBip138Wallet(const std::string& backup,
+                                        const std::string& name,
+                                        std::function<bool(int, int)> progress,
+                                        QWarningMessage& msg);
 
     nunchuk::Wallet ImportWalletDb(const std::string& file_path,
                                    QWarningMessage& msg);

@@ -2852,6 +2852,19 @@ bool bridge::UpdateWallet(const nunchuk::Wallet &wallet, QWarningMessage &msg)
     return nunchukiface::instance()->UpdateWallet(wallet, msg);
 }
 
+QString bridge::ExportBip138Wallet(const QString &wallet_id, QWarningMessage &msg)
+{
+    return QString::fromStdString(nunchukiface::instance()->ExportBip138Wallet(wallet_id.toStdString(), msg));
+}
+
+nunchuk::Wallet bridge::RecoverBip138Wallet(const QString &backup,
+                                            const QString &name,
+                                            std::function<bool(int, int)> progress,
+                                            QWarningMessage &msg)
+{
+    return nunchukiface::instance()->RecoverBip138Wallet(backup.toStdString(), name.toStdString(), std::move(progress), msg);
+}
+
 nunchuk::TapsignerStatus bridge::GetTapsignerStatusFromMasterSigner(const QString &fingerPrint)
 {
     QWarningMessage msgGetTap;

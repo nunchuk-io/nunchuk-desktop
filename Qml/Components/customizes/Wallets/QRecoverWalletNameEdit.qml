@@ -47,6 +47,7 @@ QOnScreenContentTypeB {
             boxWidth: 537
             boxHeight: 48
             isValid: true
+            Component.onCompleted: _walletName.textInputted = Bip138Recovery.recoveredName
             onTextInputtedChanged: {
                 if(!_walletName.isValid){
                     _walletName.isValid = true

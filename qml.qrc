@@ -273,6 +273,7 @@
         <file>Qml/Components/customizes/Popups/QPopup.qml</file>
         <file>Qml/Components/customizes/Popups/QPopupHomeReminder.qml</file>
         <file>Qml/Components/customizes/Popups/QPopupInfoTwoButtons.qml</file>
+        <file>Qml/Components/customizes/Popups/QPopupBip138Recovery.qml</file>
         <file>Qml/Components/customizes/Popups/QPopupInfoThreeButtons.qml</file>
         <file>Qml/Components/customizes/Popups/QPopupGuestMigration.qml</file>
         <file>Qml/Components/customizes/Popups/QPopupEnterPreimageInHex.qml</file>

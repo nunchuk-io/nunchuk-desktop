@@ -27,6 +27,19 @@
 #include "Premiums/QGroupWallets.h"
 #include "Premiums/QSharedWallets.h"
 #include "Premiums/GroupSandboxModel.h"
+#include "Bip138File.h"
+#include "Wallets/Bip138Recovery.h"
+#include <QFileInfo>
+
+static bool recoverBip138(const QString &file_path) {
+    const QString backup = Bip138File::read(file_path);
+    if (backup.isEmpty()) {
+        return false;
+    }
+    const QString name = QFileInfo(file_path).completeBaseName().trimmed();
+    Bip138Recovery::instance()->start(backup, name.isEmpty() ? QString("Recovered wallet") : name);
+    return true;
+}
 
 void SCR_ONBOARDING_Entry(QVariant msg) {
     if (OnBoardingModel::instance()->screenFlow() == "seedPhrase") {
@@ -96,7 +109,16 @@ void EVT_ONBOARDING_ACTION_REQUEST_HANDLER(QVariant msg) {
         QString filePath = msg.toMap()["filePath"].toString();
         QString file_path = qUtils::QGetFilePath(filePath);
         QString recoverType = msg.toMap()["recoverType"].toString();
-        if (recoverType == "recover-via-bsms-config-file" || recoverType == "recover-via-coldcard") {
+        Bip138Recovery::instance()->reset();
+        if (recoverType == "recover-via-bip138") {
+            if (!recoverBip138(file_path)) {
+                AppModel::instance()->showToast(0, STR_CPP_143, EWARNING::WarningType::ERROR_MSG);
+            }
+        }
+        else if (recoverType == "recover-via-bsms-config-file" && recoverBip138(file_path)) {
+            return;
+        }
+        else if (recoverType == "recover-via-bsms-config-file" || recoverType == "recover-via-coldcard") {
             if(OnBoardingModel::instance()->ImportWalletDescriptor(file_path)) {
                 OnBoardingModel::instance()->setScreenFlow("updateWalletName");
             }
@@ -157,6 +179,19 @@ void EVT_ONBOARDING_ACTION_REQUEST_HANDLER(QVariant msg) {
     }
     else if (type == "update-new-wallet-name") {
         QString walletName = msg.toMap()["new_wallet_name"].toString();
+        if (Bip138Recovery::instance()->hasRecoveredWallet()) {
+            QString walletId;
+            QString finalName;
+            if (Bip138Recovery::instance()->renameRecovered(walletName, walletId, finalName)) {
+                QEventProcessor::instance()->sendEvent(E::EVT_ONS_CLOSE_ALL_REQUEST);
+                AppModel::instance()->selectWalletWhenReady(walletId);
+                AppModel::instance()->startReloadWallets();
+                AppModel::instance()->showToast(0,
+                                                QString("%1 has been successfully recovered").arg(finalName),
+                                                EWARNING::WarningType::SUCCESS_MSG);
+            }
+            return;
+        }
         if (auto w = AppModel::instance()->newWalletInfoPtr()) {
             QWarningMessage msg;
             nunchuk::Wallet wallet_result = w->nunchukWallet();

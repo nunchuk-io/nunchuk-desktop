@@ -2,6 +2,7 @@
 #include "ViewsEnums.h"
 #include "Servers/Draco.h"
 #include "bridgeifaces.h"
+#include "Wallets/Bip138Recovery.h"
 
 OnBoardingModel *OnBoardingModel::instance()
 {
@@ -68,6 +69,7 @@ void OnBoardingModel::requestBackupHotWallet()
 
 bool OnBoardingModel::importQrHotWallet(const QStringList qrtags)
 {
+    Bip138Recovery::instance()->reset();
     QStringList in = qrtags;
     in.removeDuplicates();
     if(in.isEmpty()){

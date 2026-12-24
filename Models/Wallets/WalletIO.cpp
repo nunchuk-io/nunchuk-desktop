@@ -1,5 +1,6 @@
 #include "WalletIO.h"
 #include "ViewsEnums.h"
+#include "Bip138File.h"
 #include "bridgeifaces.h"
 #include "localization/STR_CPP.h"
 #include "QThreadForwarder.h"
@@ -24,6 +25,24 @@ bool WalletIO::requestExportWalletViaBSMS(const QString &file)
             EWARNING::WarningType::EXCEPTION_MSG);
     }
     return exported;
+}
+
+bool WalletIO::requestExportWalletViaBIP138(const QString &file)
+{
+    QWarningMessage msg;
+    const QString backup = bridge::ExportBip138Wallet(walletId(), msg);
+    if (msg.type() != (int)EWARNING::WarningType::NONE_MSG) {
+        AppModel::instance()->showToast(msg.code(), msg.what(), (EWARNING::WarningType)msg.type());
+        return false;
+    }
+    if (!Bip138File::write(qUtils::QGetFilePath(file), backup)) {
+        AppModel::instance()->showToast(nunchuk::NunchukException::INVALID_PARAMETER,
+                                        STR_CPP_142,
+                                        EWARNING::WarningType::EXCEPTION_MSG);
+        return false;
+    }
+    dynamic_cast<CreatingWallet *>(this)->setNeedBackup(false);
+    return true;
 }
 
 void WalletIO::requestExportWalletViaQRBCUR2Legacy()

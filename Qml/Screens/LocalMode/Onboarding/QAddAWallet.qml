@@ -208,7 +208,7 @@ QOnScreenContentTypeA {
             }
             QMultiContextMenu {
                 id: optionMenu
-                menuWidth: 350
+                menuWidth: 380
                 property var recoverGroupWalletMenu: [
                     {
                         visible: true,
@@ -263,6 +263,19 @@ QOnScreenContentTypeA {
                         subMenu: null,
                         action: function(){
                             fileDialog.recoverType = "recover-via-bsms-config-file"
+                            fileDialog.open()
+                        }
+                    },
+                    {
+                        visible: true,
+                        label: STR.STR_QML_2666,
+                        icon: "qrc:/Images/Images/recover.svg",
+                        iconRight: "",
+                        color: "#031F2B",
+                        enable: true,
+                        subMenu: null,
+                        action: function(){
+                            fileDialog.recoverType = "recover-via-bip138"
                             fileDialog.open()
                         }
                     },
@@ -412,6 +425,41 @@ QOnScreenContentTypeA {
             }
             QMLHandle.notifySendEvent(EVT.EVT_ONBOARDING_ACTION_REQUEST, _input)
         }
+    }
+    QPopupBip138Recovery {
+        id: _bip138Progress
+    }
+    QPopupInfoTwoButtons {
+        id: _bip138NeedKey
+        closePolicy: Popup.NoAutoClose
+        title: STR.STR_QML_2669
+        contentText: STR.STR_QML_2670
+        labels: [STR.STR_QML_035, STR.STR_QML_083]
+        isVertical: false
+        btnWith: 120
+        funcs: [
+            function() { Bip138Recovery.dismiss() },
+            function() { Bip138Recovery.addKey() }
+        ]
+    }
+    function syncBip138Popups() {
+        var running = Bip138Recovery.state === "running" || Bip138Recovery.state === "canceling"
+        if (running && Bip138Recovery.total > 0) {
+            _bip138Progress.open()
+        } else {
+            _bip138Progress.close()
+        }
+        if (Bip138Recovery.state === "needKey") {
+            _bip138NeedKey.open()
+        } else {
+            _bip138NeedKey.close()
+        }
+    }
+    Component.onCompleted: syncBip138Popups()
+    Connections {
+        target: Bip138Recovery
+        function onStateChanged() { syncBip138Popups() }
+        function onProgressChanged() { syncBip138Popups() }
     }
     Connections {
         target: SharedWallet

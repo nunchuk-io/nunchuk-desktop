@@ -838,6 +838,13 @@ bool UpdateMasterSigner(const nunchuk::MasterSigner &mastersigner, QWarningMessa
 
 bool UpdateWallet(const nunchuk::Wallet &wallet, QWarningMessage &msg);
 
+QString ExportBip138Wallet(const QString &wallet_id, QWarningMessage &msg);
+
+nunchuk::Wallet RecoverBip138Wallet(const QString &backup,
+                                    const QString &name,
+                                    std::function<bool(int, int)> progress,
+                                    QWarningMessage &msg);
+
 nunchuk::TapsignerStatus GetTapsignerStatusFromMasterSigner(const QString& fingerPrint);
 
 QString SignMessage(const nunchuk::SingleSigner& signer,

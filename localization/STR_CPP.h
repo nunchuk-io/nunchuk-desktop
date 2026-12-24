@@ -144,4 +144,8 @@ const static QString STR_CPP_137 = QString("The account for this key can't be de
 const static QString STR_CPP_138 = QString("This device is already used in this wallet. Export Account %1 and try again.");
 const static QString STR_CPP_140 = QString("These keys can't claim yet. Add another key or check the imported account.");
 const static QString STR_CPP_141 = QString("Unable to delete this wallet. Please try again later.");
+const static QString STR_CPP_142 = QString("Unable to write the encrypted descriptor file.");
+const static QString STR_CPP_143 = QString("This file isn't a BIP-138 encrypted descriptor.");
+const static QString STR_CPP_144 = QString("This wallet already exists in the app.");
+const static QString STR_CPP_145 = QString("Another backup is still being opened. Please try again in a moment.");
 #endif // STR_CPP_H

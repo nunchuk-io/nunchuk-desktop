@@ -34,6 +34,8 @@ public:
 
     void clearExecute();
 
+    void requestCreateSignerFromBip138Recovery();
+
     void requestCreateSoftwareSigner(const QString &name,
                                  const QString &mnemonic,
                                  const QString &passphrase,

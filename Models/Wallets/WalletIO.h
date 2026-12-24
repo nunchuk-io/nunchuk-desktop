@@ -15,6 +15,7 @@ public:
   
 public slots:
     bool requestExportWalletViaBSMS(const QString &file);
+    bool requestExportWalletViaBIP138(const QString &file);
     void requestExportWalletViaQRBCUR2Legacy();
     void requestExportWalletViaQRBCUR2();
     void requestExportWalletViaQRBBQRColdcard();

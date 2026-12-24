@@ -8,6 +8,7 @@
 #include "localization/STR_CPP.h"
 #include "Models/OnBoardingModel.h"
 #include "Premiums/QWalletServicesTag.h"
+#include "Wallets/Bip138Recovery.h"
 
 QSignerManagement::QSignerManagement() {
     QQmlEngine::setObjectOwnership(this, QQmlEngine::CppOwnership);
@@ -179,6 +180,20 @@ void QSignerManagement::requestCreateSignerFromClaimScreen() {
     QEventProcessor::instance()->sendEvent(E::EVT_HOME_ADD_NEW_SIGNER_REQUEST);
 }
   
+void QSignerManagement::requestCreateSignerFromBip138Recovery() {
+    clearExecute();
+    AppModel::instance()->setNewWalletInfo(nullptr);
+    auto resumeFunc = []() -> bool {
+        return Bip138Recovery::instance()->resumeAfterKeyAdded();
+    };
+    AppModel::instance()->setMnemonic(qUtils::GenerateMnemonic());
+    registerCreateMasterSigner(resumeFunc);
+    registerCreateRemoteSigner(resumeFunc);
+    registerCreateSoftwareSigner(resumeFunc);
+    registerCreateSoftwareSignerXprv(resumeFunc);
+    QEventProcessor::instance()->sendEvent(E::EVT_HOME_ADD_NEW_SIGNER_REQUEST);
+}
+
 void QSignerManagement::registerCreateTopUpXpub(Execute func) {
     m_executeTopUpXpub = func;
 }

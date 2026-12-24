@@ -34,6 +34,7 @@
 #include "Servers/Draco.h"
 #include "ServiceSetting.h"
 #include "Signers/QSignerManagement.h"
+#include "Wallets/Bip138Recovery.h"
 #include "bridgeifaces.h"
 #include "core/security/KeychainService.h"
 
@@ -42,6 +43,7 @@ void ROOT_Entry(QVariant msg) {}
 void ROOT_Exit(QVariant msg) {}
 
 void EVT_ONS_CLOSE_REQUEST_HANDLER(QVariant msg) {
+    Bip138Recovery::instance()->reset();
     QEventProcessor::instance()->setCurrentFlow((int)ENUNCHUCK::IN_FLOW::FLOW_NONE);
     switch (msg.toInt()) {
     case E::STATE_ID_SCR_SEND:
@@ -181,6 +183,7 @@ void EVT_GOTO_APP_SETTINGS_TAB_HANDLER(QVariant msg) {
 void EVT_SIGN_IN_REQUEST_HANDLER(QVariant msg) {}
 
 void EVT_ONS_CLOSE_ALL_REQUEST_HANDLER(QVariant msg) {
+    Bip138Recovery::instance()->reset();
     QEventProcessor::instance()->closeAllPopup();
 }
 

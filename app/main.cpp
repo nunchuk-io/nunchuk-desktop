@@ -43,6 +43,7 @@
 #include "Premiums/QGroupWallets.h"
 #include "Premiums/QSharedWallets.h"
 #include "Signers/QSignerManagement.h"
+#include "Wallets/Bip138Recovery.h"
 #include "contrib/libnunchuk/src/utils/loguru.hpp"
 #include "RegisterTypes/DashRectangle.h"
 #include "QRScanner/QBarcodeFilter.h"
@@ -412,6 +413,7 @@ int main(int argc, char* argv[])
     QEventProcessor::instance()->setContextProperty("OnBoarding", QVariant::fromValue(OnBoardingModel::instance()));
     QEventProcessor::instance()->setContextProperty("PDFPrinter", QVariant::fromValue(QPDFPrinter::instance()));
     QEventProcessor::instance()->setContextProperty("SignerManagement", QVariant::fromValue(QSignerManagement::instance()));
+    QEventProcessor::instance()->setContextProperty("Bip138Recovery", QVariant::fromValue(Bip138Recovery::instance()));
     QGuestMigration::instance()->recoverInterruptedDecryption();
     QEventProcessor::instance()->setContextProperty("GuestMigration", QVariant::fromValue(QGuestMigration::instance()));
     app::registerContextProperty();

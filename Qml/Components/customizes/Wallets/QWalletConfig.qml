@@ -416,6 +416,19 @@ QOnScreenContentTypeA {
                         }
                     },
                     {
+                        visible: !walletInfo.walletEscrow,
+                        label: STR.STR_QML_2662,
+                        icon: "",
+                        iconRight: "",
+                        color: "#031F2B",
+                        enable: true,
+                        subMenu: null,
+                        action: function() {
+                            exportContextMenu.close()
+                            _exportBip138.open()
+                        }
+                    },
+                    {
                         visible: /*(walletInfo.walletType === NUNCHUCKTYPE.MULTI_SIG) && => 8767 */walletInfo.walletAddressType != NUNCHUCKTYPE.TAPROOT,
                         label: STR.STR_QML_1747, // As BBQR
                         icon: "",
@@ -668,6 +681,28 @@ QOnScreenContentTypeA {
         title: STR.STR_QML_339
         contentText: STR.STR_QML_1770
         usingMin: true
+    }
+
+    QPopupInfoTwoButtons {
+        id: _exportBip138
+        title: STR.STR_QML_2663
+        contentText: STR.STR_QML_2664
+        contentTextTwo: STR.STR_QML_2665
+        labels: [STR.STR_QML_035, STR.STR_QML_323]
+        isVertical: false
+        btnWith: 120
+        funcs: [
+            function() {},
+            function() {
+                exportDialog.action = function(){
+                    walletInfo.requestExportWalletViaBIP138(exportDialog.currentFile)
+                }
+                exportDialog.currentFile = StandardPaths.writableLocation(StandardPaths.DocumentsLocation) + "/"
+                        + RoomWalletData.getValidFilename(walletInfo.walletName)
+                        + ".bip138"
+                exportDialog.open()
+            }
+        ]
     }
 
     QConfirmYesNoPopup {

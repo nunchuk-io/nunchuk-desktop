@@ -38,6 +38,7 @@
 #include <database.h>
 #include <QTextDocument>
 #include "OnBoardingModel.h"
+#include "Wallets/Bip138Recovery.h"
 #include "ifaces/Servers/Byzantine.h"
 #include "QAppEngine/QEventProcessor/Common/WorkerThread.h"
 #include "core/security/KeychainService.h"
@@ -766,6 +767,7 @@ void ClientController::requestSignout()
     // Queue: signout()'s nested event loop can process a pending item
     // delete from this same click and crash if run synchronously.
     QMetaObject::invokeMethod(this, [this](){
+        Bip138Recovery::instance()->reset();
         Draco::instance()->signout();
         bridge::stopNunchuk();
         QEventProcessor::instance()->sendEvent(E::EVT_LOGIN_MATRIX_REQUEST);
