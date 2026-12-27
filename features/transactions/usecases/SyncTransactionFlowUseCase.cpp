@@ -38,9 +38,9 @@ Result<SyncTransactionFlowResult> SyncTransactionFlowUseCase::execute(const Sync
 void SyncTransactionFlowUseCase::UpdateTransactionSchedule(const QString& wallet_id, const QJsonObject &transaction, const nunchuk::Transaction &tx) {
     QString status = transaction.value("status").toString();
     QString type = transaction.value("type").toString();
-    long int broadcast_time_milis = static_cast<long int>(transaction.value("broadcast_time_milis").toDouble());
+    qint64 broadcast_time_milis = static_cast<qint64>(transaction.value("broadcast_time_milis").toDouble());
     QWarningMessage msg;
-    long int current_time_stamp_milis = static_cast<long int>(std::time(nullptr)) * 1000;
+    qint64 current_time_stamp_milis = static_cast<qint64>(std::time(nullptr)) * 1000;
     if (type == "SCHEDULED" && broadcast_time_milis > current_time_stamp_milis && broadcast_time_milis / 1000 != tx.get_schedule_time()) {
         bridge::nunchukUpdateTransactionSchedule(wallet_id, QString::fromStdString(tx.get_txid()), broadcast_time_milis / 1000, msg);
     } else if (type != "SCHEDULED" && tx.get_schedule_time() != -1) {

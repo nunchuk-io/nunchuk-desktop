@@ -40,9 +40,9 @@ void FetchTransactionListUseCase::UpdateTransactionList(const QJsonArray &transa
             bridge::transaction::ImportPsbt(wallet_id, psbt, _msg);
             if ((int)EWARNING::WarningType::NONE_MSG == _msg.type()) {
                 bridge::nunchukUpdateTransactionMemo(wallet_id, transaction_id, memo);
-                long int broadcast_time_milis = static_cast<long int>(transaction.value("broadcast_time_milis").toDouble());
+                qint64 broadcast_time_milis = static_cast<qint64>(transaction.value("broadcast_time_milis").toDouble());
                 // honey badger feature: schedule broadcast
-                long int current_time_stamp_milis = static_cast<long int>(std::time(nullptr)) * 1000;
+                qint64 current_time_stamp_milis = static_cast<qint64>(std::time(nullptr)) * 1000;
                 if (type == "SCHEDULED" && broadcast_time_milis > current_time_stamp_milis) {
                     bridge::nunchukUpdateTransactionSchedule(wallet_id, transaction_id, broadcast_time_milis / 1000, _msg);
                 }
