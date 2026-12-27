@@ -664,19 +664,8 @@ void ClientController::sslErrors(QNetworkReply *reply, const QList<QSslError> &e
 {
     for (const auto& error: errors)
     {
-        if (error.error() == QSslError::NoSslSupport)
-        {
-            static bool showMsgBox = true;
-            if (showMsgBox)
-            {
-                DBG_INFO << "No SSL support:, Your SSL configuration does not allow Quaternion to establish secure connections.";
-            }
-            return;
-        }
-        DBG_INFO << "SSL errror";
-        NetworkAccessManager::instance()->addIgnoredSslError(error);
+        DBG_INFO << "SSL error:" << reply->url().host() << error.errorString();
     }
-    reply->ignoreSslErrors(errors);
 }
 
 void ClientController::refreshContacts()
