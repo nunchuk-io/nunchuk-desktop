@@ -1430,8 +1430,8 @@ bool QUTXOListModel::hasResultFiltering(int row) const
 
     QString fromDate = maps["fromDate"].toString();
     QString toDate = maps["toDate"].toString();
-    long int fromDate_int = qUtils::GetTimeSecond(fromDate);
-    long int toDate_int = qUtils::GetTimeSecond(toDate);
+    qint64 fromDate_int = qUtils::GetTimeSecond(fromDate);
+    qint64 toDate_int = qUtils::GetTimeSecond(toDate);
     filter_t hasDate = {fromDate_int < data->blocktime() && toDate_int > data->blocktime(), !(fromDate.isEmpty() && toDate.isEmpty())};
     filter_t hasTag;
     filter_t hasCollection;

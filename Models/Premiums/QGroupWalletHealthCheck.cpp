@@ -286,7 +286,7 @@ void QGroupWalletHealthCheck::AddOrUpdateKeyHealthReminder(const QStringList xfp
                 xfps_list.removeAll("");
                 requestBody["xfps"] = QJsonArray::fromStringList(xfps_list);
                 requestBody["frequency"] = frequency;
-                long int end = qUtils::GetTimeSecond(start_date_millis);
+                qint64 end = qUtils::GetTimeSecond(start_date_millis);
                 if (end > 0) {
                     requestBody["start_date_millis"] = (double)end * 1000;
                 } else {

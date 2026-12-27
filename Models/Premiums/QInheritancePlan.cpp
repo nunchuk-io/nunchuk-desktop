@@ -134,14 +134,14 @@ bool QInheritancePlan::isSetup() const {
     return qUtils::strCompare(email, me.email);
 }
 
-static long int activationSeconds(const QString &activation_date, const QString &format) {
+static qint64 activationSeconds(const QString &activation_date, const QString &format) {
     const QString value = activation_date.trimmed();
     for (const QString &f : {format, QString("MM/dd/yyyy hh:mm"), QString("MM/dd/yyyy")}) {
         if (f.isEmpty())
             continue;
         QDateTime dt = QDateTime::fromString(value, f);
         if (dt.isValid()) {
-            return static_cast<long int>(dt.toSecsSinceEpoch());
+            return static_cast<qint64>(dt.toSecsSinceEpoch());
         }
     }
     return 0;
@@ -179,7 +179,7 @@ QString QInheritancePlan::formatDateTime() const {
 
 QJsonObject QInheritancePlan::ConvertToDisplayQml(QJsonObject data) {
     // API field is milliseconds; divide by 1000 → seconds, then use fromSecsSinceEpoch.
-    long int activation_time_secs = static_cast<long int>(data.value("activation_time_milis").toDouble() / 1000);
+    qint64 activation_time_secs = static_cast<qint64>(data.value("activation_time_milis").toDouble() / 1000);
     if (activation_time_secs > 0) {
         data["activation_date"] = QDateTime::fromSecsSinceEpoch(activation_time_secs).toString(formatDateTime());
     } else {
@@ -317,7 +317,7 @@ QJsonObject QInheritancePlan::JsBody() {
     body["notification_emails"] = arrays;
     body["notify_today"] = m_planInfo["buffer_period"].toObject()["enabled"].toBool();
     if (activationDateChanged()) {
-        long int t = activationSeconds(m_planInfo["activation_date"].toString(), formatDateTime());
+        qint64 t = activationSeconds(m_planInfo["activation_date"].toString(), formatDateTime());
         body["activation_time_milis"] = (double)t * 1000;
     } else if (m_planInfoCurrent.contains("activation_time_milis") && !m_planInfoCurrent.value("activation_time_milis").isNull()) {
         body["activation_time_milis"] = m_planInfoCurrent.value("activation_time_milis");
@@ -446,8 +446,8 @@ bool QInheritancePlan::inheritancePlanRequiredSignatures(ReqiredSignaturesInfo &
         return false;
     }
     if (!isCancel && activationDateChanged()) {
-        long int activeTime = activationSeconds(m_planInfo["activation_date"].toString(), formatDateTime());
-        long int currentTime = qUtils::GetCurrentTimeSecond();
+        qint64 activeTime = activationSeconds(m_planInfo["activation_date"].toString(), formatDateTime());
+        qint64 currentTime = qUtils::GetCurrentTimeSecond();
         if (activeTime < currentTime) {
             AppModel::instance()->showToast(0, STR_CPP_120, EWARNING::WarningType::ERROR_MSG);
             return false;

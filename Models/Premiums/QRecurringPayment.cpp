@@ -323,7 +323,7 @@ bool QRecurringPayment::isValidDate(const QString& start_date, const QString& en
 
 bool QRecurringPayment::isValidDate(const QString &date)
 {
-    long int start = qUtils::GetTimeSecond(date);
+    qint64 start = qUtils::GetTimeSecond(date);
     auto _date = QDateTime::fromSecsSinceEpoch(start);
     auto day = _date.date().day();
     bool waring = day == 29 || day == 30 || day == 31;
@@ -363,8 +363,8 @@ void QRecurringPayment::SortStartDateOldestToNewest()
 {
     QVariantList payments = m_payment_list.toVariantList();
     std::sort(payments.begin(), payments.end(), [](const QVariant& a, const QVariant& b)->bool{
-        long int a_start_date_millis = static_cast<long int>(a.toMap()["start_date_millis"].toDouble()/1000);
-        long int b_start_date_millis = static_cast<long int>(b.toMap()["start_date_millis"].toDouble()/1000);
+        qint64 a_start_date_millis = static_cast<qint64>(a.toMap()["start_date_millis"].toDouble()/1000);
+        qint64 b_start_date_millis = static_cast<qint64>(b.toMap()["start_date_millis"].toDouble()/1000);
         return a_start_date_millis < b_start_date_millis;
     });
     setPaymentList(QJsonArray::fromVariantList(payments));
@@ -374,8 +374,8 @@ void QRecurringPayment::SortStartDateNewestToOldest()
 {
     QVariantList payments = m_payment_list.toVariantList();
     std::sort(payments.begin(), payments.end(), [](const QVariant& a, const QVariant& b)->bool{
-        long int a_start_date_millis = static_cast<long int>(a.toMap()["start_date_millis"].toDouble()/1000);
-        long int b_start_date_millis = static_cast<long int>(b.toMap()["start_date_millis"].toDouble()/1000);
+        qint64 a_start_date_millis = static_cast<qint64>(a.toMap()["start_date_millis"].toDouble()/1000);
+        qint64 b_start_date_millis = static_cast<qint64>(b.toMap()["start_date_millis"].toDouble()/1000);
         return a_start_date_millis > b_start_date_millis;
     });
     setPaymentList(QJsonArray::fromVariantList(payments));
@@ -530,13 +530,13 @@ bool QRecurringPayment::ConvertWalletToBsmsAndAddress(const nunchuk::Wallet &wal
 
 QJsonObject QRecurringPayment::ConvertToDisplayQml(QJsonObject data)
 {
-    long int start_date_millis = static_cast<long int>(data.value("start_date_millis").toDouble()/1000);
+    qint64 start_date_millis = static_cast<qint64>(data.value("start_date_millis").toDouble()/1000);
     if (start_date_millis > 0) {
         data["start_date"] = QDateTime::fromSecsSinceEpoch(start_date_millis).date().toString("MM/dd/yyyy");
     } else {
         data["start_date"] = "";
     }
-    long int end_date_millis = static_cast<long int>(data.value("end_date_millis").toDouble()/1000);
+    qint64 end_date_millis = static_cast<qint64>(data.value("end_date_millis").toDouble()/1000);
     if (end_date_millis > 0) {
         data["end_date"] = QDateTime::fromSecsSinceEpoch(end_date_millis).date().toString("MM/dd/yyyy");
     } else {
@@ -555,7 +555,7 @@ QJsonObject QRecurringPayment::ConvertToDisplayQml(QJsonObject data)
 QJsonObject QRecurringPayment::ConvertToSend(QJsonObject data)
 {
     QString start_date = data["start_date"].toString();
-    long int start = qUtils::GetTimeSecond(start_date);
+    qint64 start = qUtils::GetTimeSecond(start_date);
     if (start > 0) {
         data["start_date_millis"] = (double)start*1000;
     }
@@ -564,7 +564,7 @@ QJsonObject QRecurringPayment::ConvertToSend(QJsonObject data)
     }
 
     QString end_date = data["end_date"].toString();
-    long int end = qUtils::GetTimeSecond(end_date);
+    qint64 end = qUtils::GetTimeSecond(end_date);
     if (end > 0) {
         data["end_date_millis"] = (double)end*1000;
     }
