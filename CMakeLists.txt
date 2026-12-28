@@ -14,9 +14,9 @@ if(POLICY CMP0091)
 endif()
 
 if(UNIX AND APPLE)
-    project(Nunchuk VERSION 2.9.6)
+    project(Nunchuk VERSION 2.9.7)
 else()
-    project(nunchuk-qt VERSION 2.9.6)
+    project(nunchuk-qt VERSION 2.9.7)
 endif()
 
 set(CMAKE_CXX_STANDARD 23)
