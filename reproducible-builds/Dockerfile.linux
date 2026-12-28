@@ -68,7 +68,8 @@ ENV PATH=${QT_INSTALLED_PREFIX}/bin:${PATH} \
 
 # The minimal base has no CA roots, and the snapshot service requires HTTPS.
 # Bootstrap with the updated CA package and exclude all eMudhra/emSign roots.
-ADD https://security.ubuntu.com/ubuntu/pool/main/c/ca-certificates/ca-certificates_20260816ubuntu0.24.04.2_all.deb \
+ADD --checksum=sha256:f9fbacd417b515450b831032cc39d18059e9874e67525679a43c16071dabf9a0 \
+    https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/pool/main/c/ca-certificates/ca-certificates_20260816ubuntu0.24.04.2_all.deb \
     /tmp/ca-certificates.deb
 RUN dpkg-deb --extract /tmp/ca-certificates.deb /tmp/ca-certificates \
     && rm -f /tmp/ca-certificates/usr/share/ca-certificates/mozilla/emSign_*.crt \
